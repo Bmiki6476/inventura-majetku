@@ -1,0 +1,1132 @@
+<!doctype html>
+<html lang="sk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#132232">
+<title>Inventúra majetku</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="favicon-32.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Majetok">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<script>window.API_URL = "https://script.google.com/macros/s/AKfycbzM7tOrwTEyLjNl7XC1cnQuO_UqBxNAZCr40NAMw3TJVossYGcI3S3raxiDgwLuUSJdSw/exec"; window.WEB_VERZIA = "a329c48fc8";</script>
+
+<script>
+/* chyba skriptu sa ukáže priamo na stránke (aj v mobile a v rámci Google) */
+window.onerror = function (m, s, l, c) {
+  var d = document.createElement('pre');
+  d.textContent = 'Chyba aplikácie: ' + m + ' (riadok ' + l + ':' + c + ')';
+  d.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:999;margin:0;padding:10px;background:#fae3e1;color:#b3261e;font-size:13px;white-space:pre-wrap';
+  (document.body || document.documentElement).appendChild(d);
+};
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" defer></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
+<style>
+/* rovnaký tmavomodrý vzhľad ako aplikácia Výdajníky Lucka (Flex štýl) */
+:root{
+  --bg:#0f1b27; --panel:#172738; --panel2:#1c3044; --ink:#e8f0f7; --muted:#8ea4b8; --line:#284057;
+  --accent:#2aa8e6; --accent-ink:#04131f; --accent-soft:#143a54;
+  --ok:#5fd08f; --ok-bg:#163526; --warn:#f2b45a; --warn-bg:#3a2a12; --bad:#ff8a80; --bad-bg:#3d1c1a;
+  --info:#7cc4ff; --info-bg:#15314a; --chip:#203549; --shadow:0 6px 18px rgba(0,0,0,.25);
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-bottom:calc(72px + env(safe-area-inset-bottom))}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+.wrap{max-width:860px;margin:0 auto;padding:0 16px}
+header.top{position:sticky;top:0;z-index:20;background:#132232;border-bottom:2px solid var(--accent)}
+header.top .wrap{padding-top:10px;padding-bottom:10px}
+.titlerow{display:flex;align-items:center;gap:10px}
+.titlerow h1{font-size:17px;margin:0;font-weight:650;letter-spacing:-.01em;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.who{font-size:13px;padding:4px 10px;border-radius:999px;background:var(--chip);border:0;max-width:45%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.prog{margin-top:8px;display:flex;align-items:center;gap:10px;font-size:13px;color:var(--muted)}
+.bar{flex:1;height:8px;border-radius:99px;background:var(--chip);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--accent);border-radius:99px;transition:width .3s}
+.sync{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;white-space:nowrap;border:0;background:none;padding:0;color:var(--muted)}
+.sync i{width:8px;height:8px;border-radius:50%;background:var(--ok);display:inline-block}
+.sync.cak i{background:var(--warn)} .sync.off i{background:var(--bad)}
+main{padding-top:12px}
+.tab{display:none}.tab.on{display:block}
+.filters{display:grid;gap:8px;margin-bottom:10px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.row>*{min-width:0}
+select{max-width:100%;text-overflow:ellipsis}
+select,input[type=text],input[type=search],input[type=number],input[type=date],input[type=password],textarea{
+  background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px;width:100%}
+textarea{min-height:70px;resize:vertical}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-offset:-1px;border-color:transparent}
+.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:7px 12px;font-size:13px;white-space:nowrap}
+.chip.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.chip b{font-weight:600;opacity:.75;margin-left:4px}
+.toggle{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--muted);user-select:none}
+.toggle input{width:20px;height:20px;accent-color:var(--accent);flex:none}
+.group{margin:16px 0 8px;display:flex;align-items:baseline;gap:8px}
+.group h2{font-size:14px;margin:0;font-weight:650;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+.group span{font-size:13px;color:var(--muted)}
+.list{display:grid;grid-template-columns:minmax(0,1fr);gap:6px}
+.item{display:flex;align-items:center;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px;text-align:left;width:100%;box-shadow:var(--shadow)}
+.item .main{flex:1;min-width:0}
+.item .name{font-weight:560;overflow:hidden;text-overflow:ellipsis}
+.item .sub{font-size:12.5px;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item .qty{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.item .qty .n{font-weight:650;font-size:16px}
+.item .qty .e{font-size:12px;color:var(--muted)}
+.pill{display:inline-block;font-size:11.5px;font-weight:600;padding:2px 8px;border-radius:99px;white-space:nowrap}
+.p-nie{background:var(--chip);color:var(--muted)}
+.p-ok{background:var(--ok-bg);color:var(--ok)}
+.p-manko{background:var(--bad-bg);color:var(--bad)}
+.p-prebytok{background:var(--warn-bg);color:var(--warn)}
+.p-navyse{background:var(--info-bg);color:var(--info)}
+.p-spoc{background:var(--accent-soft);color:var(--accent)}
+.empty-state{text-align:center;color:var(--muted);padding:40px 10px}
+.btn{border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:10px 14px;min-height:44px;font-weight:560}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.danger{color:var(--bad)}
+.btn.small{min-height:36px;padding:6px 10px;font-size:13.5px}
+.btn:disabled{opacity:.5}
+.addbtn{width:100%;margin-top:14px;border-style:dashed}
+nav.bottom{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--panel);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav.bottom .wrap{display:flex}
+nav.bottom button{flex:1;border:0;background:none;padding:10px 4px 12px;font-size:12.5px;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:3px}
+nav.bottom button.on{color:var(--accent);font-weight:650}
+nav.bottom svg{width:22px;height:22px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+.card h3{margin:0 0 10px;font-size:15px}
+.kpis{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:12px}
+@media (min-width:640px){.kpis{grid-template-columns:repeat(4,1fr)}}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.kpi .l{font-size:12px;color:var(--muted)}
+.kpi .v{font-size:19px;font-weight:650;font-variant-numeric:tabular-nums;margin-top:2px}
+.kpi .v.bad{color:var(--bad)} .kpi .v.warn{color:var(--warn)}
+table{width:100%;border-collapse:collapse;font-size:13.5px;font-variant-numeric:tabular-nums}
+th,td{padding:7px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-size:12px;color:var(--muted);font-weight:600}
+td.r,th.r{text-align:right;white-space:nowrap}
+.tscroll{overflow-x:auto}
+.muted{color:var(--muted)}
+.small{font-size:13px}
+.checkrow{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--line)}
+.checkrow:last-child{border-bottom:0}
+.checkrow input[type=checkbox]{width:22px;height:22px;margin-top:1px;accent-color:var(--accent);flex:none}
+.checkrow .t{flex:1}
+.checkrow .meta{font-size:12px;color:var(--muted)}
+.actions{display:grid;gap:8px}
+@media (min-width:640px){.actions{grid-template-columns:1fr 1fr}}
+.dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:14px}
+.dl dt{color:var(--muted)}
+.dl dd{margin:0;min-width:0;overflow-wrap:anywhere}
+/* modal */
+.modal{position:fixed;inset:0;z-index:50;display:none;background:rgba(0,0,0,.45);align-items:flex-end;justify-content:center}
+.modal.on{display:flex}
+.sheet{background:var(--bg);width:100%;max-width:640px;max-height:92vh;overflow-y:auto;overflow-x:hidden;border-radius:18px 18px 0 0;padding:0 0 calc(16px + env(safe-area-inset-bottom))}
+@media (min-width:700px){.modal{align-items:center}.sheet{border-radius:18px;max-height:88vh}}
+.sheet .hd{position:sticky;top:0;background:var(--panel);border-bottom:1px solid var(--line);padding:12px 16px;display:flex;gap:10px;align-items:flex-start;z-index:2}
+.sheet .hd h2{font-size:16px;margin:0;line-height:1.3}
+.sheet .hd .sub{font-size:12.5px;color:var(--muted);margin-top:3px}
+.sheet .hd .x{margin-left:auto;border:0;background:var(--chip);border-radius:99px;width:34px;height:34px;flex:none;font-size:18px;line-height:1}
+.sheet .bd{padding:14px 16px;display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+.fld label{display:block;font-size:13px;color:var(--muted);margin-bottom:5px;font-weight:560}
+.stepper{display:flex;gap:6px;align-items:stretch}
+.stepper button{width:52px;border:1px solid var(--line);background:var(--panel);border-radius:10px;font-size:22px;font-weight:500}
+.stepper input{min-width:0;flex:1;text-align:center;font-size:22px;font-weight:650;font-variant-numeric:tabular-nums}
+.quick{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.expect{display:flex;justify-content:space-between;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:14px}
+.expect b{font-variant-numeric:tabular-nums}
+.pocty{display:grid;grid-template-columns:minmax(0,1fr);gap:6px}
+.pocet{display:flex;align-items:center;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 6px 8px 12px}
+.pocet .n{font-weight:650;font-size:17px;font-variant-numeric:tabular-nums;min-width:48px}
+.pocet .t{flex:1;min-width:0;font-size:13px}
+.pocet .t div{color:var(--muted);font-size:12px}
+.pocet.cak{border-style:dashed}
+.pocet button{border:0;background:var(--chip);border-radius:8px;width:32px;height:32px;line-height:1;flex:none}
+.novy{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:12px;display:grid;gap:10px}
+.serials{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.serial{display:inline-flex;align-items:center;gap:6px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:4px 4px 4px 9px;font-size:13px;font-family:ui-monospace,Consolas,monospace}
+.serial button{border:0;background:var(--chip);border-radius:6px;width:24px;height:24px;line-height:1}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.fld{min-width:0}
+.ft{display:flex;gap:8px;justify-content:space-between;align-items:center;padding:0 16px}
+.note{font-size:12.5px;color:var(--muted)}
+.diffbox{display:grid;gap:6px;font-size:14px}
+.diffbox .sec{font-weight:650;margin-top:6px}
+.scan{position:fixed;inset:0;z-index:60;background:#000;display:none;flex-direction:column}
+.scan.on{display:flex}
+.scan video{flex:1;width:100%;object-fit:cover;min-height:0}
+.scan .bar2{padding:12px 16px calc(14px + env(safe-area-inset-bottom));background:#111;color:#fff;display:flex;gap:10px;align-items:center}
+.scan .bar2 .msg{flex:1;font-size:14px}
+/* režim fotky: Google aplikáciu spúšťa v rámčeku bez povolenia kamery – skenuje sa cez fotoaparát telefónu */
+.scan.foto-rezim{justify-content:flex-end;background:#0b1520}
+.scan.foto-rezim video{display:none}
+.scan .bar2{flex-wrap:wrap}
+.scan .info{display:none;color:#c7d6cf;font-size:14px;line-height:1.5;flex:1 1 100%}
+.scan.foto-rezim .info{display:block}
+.scan #scanFotoBtn{display:none}
+.scan.foto-rezim #scanFotoBtn{display:block;flex:1 1 100%;min-height:60px;font-size:17px;order:3}
+.foto{position:fixed;inset:0;z-index:65;background:rgba(0,0,0,.9);display:none;align-items:center;justify-content:center;padding:16px}
+.foto.on{display:flex}
+.foto img{max-width:100%;max-height:100%;border-radius:8px}
+/* povinná fotka nájdenej veci (formulár Nájdená vec navyše) */
+.nfotky{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:10px}
+.nfotky .nf{position:relative;width:92px;height:92px;flex:none}
+.nfotky img{width:100%;height:100%;object-fit:cover;border-radius:10px;border:1px solid var(--line);display:block}
+.nfotky .nf button{position:absolute;top:-7px;right:-7px;width:28px;height:28px;border-radius:50%;border:1px solid var(--line);background:var(--chip);line-height:1}
+.fotobtn{width:100%;min-height:56px;border:1px dashed var(--accent);background:var(--accent-soft);color:var(--accent);display:flex;align-items:center;justify-content:center;gap:8px}
+.fotobtn svg{width:22px;height:22px;flex:none}
+.fotobtn + .note{margin-top:6px}
+.fld.chyba label{color:var(--bad)}
+.fld.chyba .fotobtn{border-color:var(--bad);background:var(--bad-bg);color:var(--bad)}
+.serial.cak{border-style:dashed}
+.login{position:fixed;inset:0;z-index:80;background:var(--bg);display:none;align-items:center;justify-content:center;padding:16px}
+.login.on{display:flex}
+.login .card{width:100%;max-width:400px;display:grid;gap:12px;margin:0}
+.login h2{margin:0;font-size:20px}
+.err{color:var(--bad);font-size:13.5px;min-height:1.2em}
+.qr{display:flex;justify-content:center;padding:10px;background:#fff;border-radius:10px;margin-top:10px}
+.pin{font-family:ui-monospace,Consolas,monospace;font-size:20px;font-weight:650;letter-spacing:.12em}
+.toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;z-index:90;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw}
+.toast.on{opacity:1}
+.novaverzia{position:fixed;left:12px;right:12px;top:calc(8px + env(safe-area-inset-top));z-index:95;background:var(--accent);color:var(--accent-ink);border:0;border-radius:12px;padding:14px;font-weight:650;box-shadow:var(--shadow)}
+.novaverzia[hidden]{display:none}
+.admin-only{display:none} body.admin .admin-only{display:block}
+/* Flex štýl: značka, úvodná obrazovka s dlaždicami */
+.brand{display:flex;align-items:center;gap:8px}
+.brand svg{width:24px;height:24px;color:var(--accent);flex:none}
+.brand b{color:var(--accent);font-weight:700}
+.login .brand{font-size:20px}
+.login .brand svg{width:30px;height:30px}
+.hello{margin:6px 0 14px}
+.hello h2{margin:0;font-size:21px;font-weight:650}
+.hello .s{color:var(--muted);font-size:13.5px;margin-top:2px}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media (min-width:640px){.tiles{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.tile{position:relative;background:linear-gradient(160deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:16px;padding:16px 14px;min-height:116px;
+  display:flex;flex-direction:column;justify-content:space-between;gap:10px;text-align:left;box-shadow:var(--shadow)}
+.tile:active{transform:scale(.98)}
+.tile svg{width:36px;height:36px;color:var(--accent)}
+.tile .t{font-weight:650;font-size:15.5px;line-height:1.25}
+.tile .s{font-size:12.5px;color:var(--muted);margin-top:2px}
+.tile .b2{position:absolute;top:10px;right:10px;background:var(--bad);color:#fff;border-radius:99px;font-size:12px;font-weight:700;padding:1px 9px}
+.miesto{display:flex;align-items:center;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin:12px 0}
+.miesto svg{width:22px;height:22px;color:var(--accent);flex:none}
+.miesto label{font-size:12px;color:var(--muted);display:block}
+.miesto input{border:0;background:none;padding:0;min-height:0;font-weight:600}
+.miesto input:focus{outline:0}
+/* výdajníky po kusoch */
+.vhero{background:linear-gradient(135deg,#17324a,#1f5f8b);color:#fff;border-radius:16px;padding:16px;margin-bottom:12px;display:grid;gap:12px;box-shadow:var(--shadow)}
+.vhero h2{margin:0;font-size:17px;font-weight:650}
+.vhero .sub{font-size:13px;opacity:.8;margin-top:2px}
+.vhero label{font-size:12.5px;opacity:.85;display:block;margin-bottom:4px}
+.vhero input{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.25);color:#fff}
+.vhero input::placeholder{color:rgba(255,255,255,.6)}
+.vscan{display:flex;align-items:center;justify-content:center;gap:10px;min-height:58px;border:0;border-radius:12px;background:#4fb3ef;color:#06233a;font-size:17px;font-weight:700;width:100%}
+.vscan svg{width:26px;height:26px}
+.vrow{display:flex;gap:8px}.vrow>*{min-width:0}
+.vrow .btn{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.25);color:#fff;flex:none}
+.vlast{background:rgba(255,255,255,.1);border-radius:10px;padding:10px 12px;font-size:14px;display:flex;gap:10px;align-items:flex-start}
+.vlast b{font-family:ui-monospace,Consolas,monospace}
+.vlast .i{flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:700}
+.vlast .i.ok{background:#72cf98;color:#0b2a17}.vlast .i.warn{background:#f0b45c;color:#3a2604}.vlast .i.bad{background:#f28b82;color:#3b0d0a}
+.bars{display:grid;gap:8px}
+.barrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;font-size:13.5px}
+.barrow .bar{grid-column:1/-1;height:7px}
+.barrow .n{font-variant-numeric:tabular-nums;color:var(--muted);white-space:nowrap}
+.p-zak{background:var(--info-bg);color:var(--info)}
+.fx{border-radius:14px;overflow:hidden;border:1px solid var(--line);background:var(--panel)}
+.fx .fxh{background:#17324a;color:#fff;padding:12px 14px}
+.fx .fxh .vc{font-family:ui-monospace,Consolas,monospace;font-size:18px;font-weight:700;letter-spacing:.02em}
+.fx .fxh .m{font-size:13.5px;opacity:.85;margin-top:2px}
+.fx table{font-size:13.5px}
+.fx th{background:var(--panel2)}
+.fx .fxs{padding:8px 14px;font-size:12px;font-weight:650;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);background:var(--panel2);border-top:1px solid var(--line)}
+.fx dl{padding:10px 14px;margin:0}
+.fxbox{padding:10px 14px;font-size:13.5px}
+#tlac{display:none}
+@media print{
+  body{background:#fff;color:#000;padding:0}
+  body>*:not(#tlac){display:none!important}
+  #tlac{display:block;font-size:11pt}
+  #tlac h1{font-size:16pt;margin:0 0 4pt}
+  #tlac table{font-size:9.5pt}
+  #tlac th,#tlac td{border-bottom:1px solid #999;padding:3pt 4pt}
+  .podpisy{display:grid;grid-template-columns:1fr 1fr;gap:30pt;margin-top:36pt}
+  .podpisy div{border-top:1px solid #000;padding-top:4pt}
+}
+/* doplnky pre inventúru majetku */
+.tu{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:var(--accent-soft);border:1px solid var(--accent);border-radius:14px;padding:12px;margin:0 0 12px}
+.tu svg{width:24px;height:24px;color:var(--accent);flex:none}
+.tu .l{font-size:12px;color:var(--muted)} .tu .v{font-weight:650}
+.tu .z{margin-left:auto;color:var(--accent);font-size:13.5px;font-weight:600;flex:none}
+.seg{display:flex;gap:6px;margin-bottom:12px}
+.seg button{flex:1;border:1px solid var(--line);background:var(--panel);border-radius:12px;padding:9px 6px;font-size:13.5px;font-weight:600;min-width:0}
+.seg button small{display:block;font-weight:500;font-size:12px;color:var(--muted);margin-top:1px}
+.seg button.on{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+.opt{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.opt.tri{grid-template-columns:repeat(3,minmax(0,1fr))}
+.opt button{border:1px solid var(--line);background:var(--panel);border-radius:11px;padding:11px 6px;font-size:14.5px;font-weight:600;min-height:48px}
+.opt button.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.opt button.on.zle{background:var(--bad);border-color:var(--bad);color:#2a0705}
+main.wrap{padding-top:14px}.evid .dl{margin:0}
+.evid{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:11px 12px}
+.ponuka{display:flex;gap:6px;flex-wrap:wrap;margin-top:7px}
+.ponuka button{border:1px solid var(--line);background:var(--chip);border-radius:99px;padding:6px 11px;font-size:13px}
+.uloz{position:sticky;bottom:0;background:var(--bg);padding:10px 0 2px;display:grid;grid-template-columns:1fr 1.4fr;gap:8px;z-index:2}
+.uloz.jeden{grid-template-columns:1fr}
+.tip{background:var(--warn-bg);color:var(--warn);border-radius:10px;padding:9px 12px;font-size:13.5px}
+.posl{display:flex;gap:10px;align-items:flex-start;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:12px;width:100%;text-align:left}
+.posl .i{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:14px;font-weight:700;background:var(--ok);color:#0b2a17}
+.posl.pozor .i{background:var(--warn);color:#3a2604}.posl.chyba .i{background:var(--bad);color:#3b0d0a}
+.posl .t{font-weight:600}.posl .s{font-size:13px;color:var(--muted);margin-top:2px}
+.miestnost{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:11px 12px;text-align:left;width:100%}
+.miestnost .bar{grid-column:1/-1;height:6px}
+.miestnost .n{font-variant-numeric:tabular-nums;color:var(--muted);font-size:13.5px;white-space:nowrap}
+.miestnost.hotova .n{color:var(--ok)}
+.miestnost .m{font-weight:560}.miestnost .k{font-size:12.5px;color:var(--muted)}
+.scan .najst{flex:1 1 100%}
+@media print{
+  :root{color-scheme:light}html{background:#fff}
+  @page{size:A4 landscape;margin:9mm}
+  #tlac td:nth-child(4){white-space:nowrap}#tlac th:last-child{min-width:105pt}
+  #tlac{font:8.5pt/1.25 Arial,sans-serif}
+  #tlac .str{break-after:page}#tlac .str:last-child{break-after:auto}
+  #tlac h1{font-size:13pt;margin:0 0 3pt}
+  #tlac .hl{display:grid;grid-template-columns:auto 1fr auto 1fr auto 1fr;gap:1pt 8pt;margin-bottom:5pt}
+  #tlac table{font-size:7.6pt;width:100%;border-collapse:collapse}
+  #tlac th{color:#000;font-size:7.4pt;border-bottom:1pt solid #000;vertical-align:bottom}
+  #tlac th,#tlac td{padding:2pt 3pt}
+  #tlac tr{break-inside:avoid}
+  #tlac .neuk{font-weight:700;border:1pt solid #000;padding:2pt 5pt;display:inline-block;margin-bottom:4pt}
+  #tlac .podp{break-inside:avoid;margin-top:10pt}
+  #tlac .podp .r{display:grid;grid-template-columns:130pt 180pt 160pt;gap:8pt;margin-top:15pt;align-items:end}
+  #tlac .podp .c{border-top:.7pt solid #000;text-align:center;font-size:7pt}
+}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <div class="titlerow">
+    <h1 class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V4h3M21 7V4h-3M3 17v3h3M21 17v3h-3M7 8v8M10 8v8M13 8v8M17 8v8"/></svg><span>Inventúra <b>majetku</b></span></h1>
+    <button class="sync" id="syncBtn" type="button"><i></i><span id="syncTxt">…</span></button>
+    <button class="who" id="whoBtn" type="button"></button>
+  </div>
+  <div class="prog"><span id="progTxt"></span><div class="bar"><i id="progBar"></i></div><span id="progPct"></span></div>
+</div></header>
+
+<main class="wrap">
+  <div class="seg" id="seg"></div>
+  <section class="tab on" id="tab-domov">
+    <button class="tu" type="button" data-miesto-vyber><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg><span><span class="l">Som v miestnosti</span><br><span class="v" id="tuTxt"></span></span><span class="z">Zmeniť</span></button>
+    <button class="vscan" type="button" id="skenBtn" style="margin-bottom:10px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V4h3M21 7V4h-3M3 17v3h3M21 17v3h-3M7 12h10"/></svg>Skenovať štítky</button>
+    <div class="row" style="flex-wrap:nowrap;margin-bottom:12px"><input type="text" id="rucne" placeholder="alebo napíšte číslo zo štítku" autocomplete="off" style="flex:1"><button class="btn" type="button" id="rucneBtn">Nájsť</button></div>
+    <div id="posledny"></div>
+    <div class="tiles" id="dTiles"></div>
+    <div class="group"><h2>Dnes</h2></div>
+    <div class="kpis" id="dMoje"></div>
+  </section>
+
+  <section class="tab" id="tab-miesta">
+    <div class="seg" id="segMiesta"><button type="button" data-ako="um">Podľa miestností</button><button type="button" data-ako="zam">Podľa osôb</button></div>
+    <input type="search" id="mHladaj" placeholder="Hľadať miestnosť alebo osobu…" style="margin-bottom:10px">
+    <div class="list" id="mZoznam"></div>
+  </section>
+
+  <section class="tab" id="tab-supis">
+    <div class="filters">
+      <div class="grid2"><select id="fUm" aria-label="Miestnosť"></select><select id="fZam" aria-label="Zodpovedná osoba"></select></div>
+      <input type="search" id="fHladaj" placeholder="Hľadať názov, číslo, sériové číslo, osobu…">
+      <div class="chips" id="fStav"></div>
+    </div>
+    <div class="list" id="zoznam"></div>
+    <button class="btn addbtn" type="button" data-najd-nove>+ Pridať nájdený majetok, ktorý nie je v súpise</button>
+  </section>
+
+  <section class="tab" id="tab-prehlad">
+    <div class="kpis" id="kpis"></div>
+    <div class="card"><h3>Výstupy</h3>
+      <div class="actions">
+        <button class="btn pri" id="exportBtn" type="button">Stiahnuť Excel</button>
+        <button class="btn" id="tlacOsoby" type="button">Tlačiť súpisy podľa osôb</button>
+        <button class="btn" id="tlacMiesta" type="button">Tlačiť súpisy podľa miestností</button>
+        <button class="btn" id="tlacNajdene" type="button">Tlačiť nájdený majetok</button>
+        <button class="btn admin-only" id="supisBtn" type="button">Prepočítať hárok Súpis v tabuľke</button>
+      </div>
+      <p class="note" id="vystupInfo">Výstupy sú za súpis vybratý hore. Tlačivo má rovnaké stĺpce ako súpis od p. Boďovej vrátane podpisov.</p></div>
+    <div class="card"><h3>Na riešenie</h3><div class="tscroll" id="tabRiesit"></div></div>
+    <div class="card"><h3>Nájdený majetok mimo súpisu</h3><div id="tabNajdene"></div></div>
+    <div class="card"><h3>Kto koľko overil</h3><div class="tscroll" id="tabLudia"></div></div>
+  </section>
+
+  <section class="tab" id="tab-data">
+    <div class="card"><h3>Kto overuje</h3>
+      <input type="text" id="ktoInput" placeholder="Meno a priezvisko" autocomplete="name">
+      <p class="note" id="rolaInfo"></p>
+      <div class="row" style="margin-bottom:10px"><label class="toggle" style="flex:1"><input type="checkbox" id="zvukSken"> Pípnuť pri naskenovaní</label><button class="btn small" id="zvukTest" type="button">Vyskúšať zvuk</button></div>
+      <button class="btn small" id="odhlasBtn" type="button">Odhlásiť z tohto mobilu</button></div>
+    <div class="card"><h3>Synchronizácia</h3><dl class="dl" id="syncInfo"></dl>
+      <div class="actions" style="margin-top:12px"><button class="btn" id="syncTerazBtn" type="button">Synchronizovať teraz</button></div>
+      <p class="note">Bez signálu sa dá pracovať ďalej. Zmeny aj fotky čakajú v mobile a odošlú sa samé, keď sa mobil pripojí.</p></div>
+    <div class="card"><h3>Ako označovať</h3>
+      <p class="note" style="margin:0 0 8px"><b>Naskenovaný štítok</b> = vec je tu, vyhovujúca a olepená. Ak to nie je pravda, ťuknite na ňu a opravte.</p>
+      <p class="note" style="margin:0 0 8px"><b>Olepené</b> – má inventárne číslo alebo 10-miestne číslo a dá sa prečítať. <b>Neolepené</b> – číslo chýba alebo je nečitateľné. <b>Neolepiteľné</b> – vec sa nedá označiť.</p>
+      <p class="note" style="margin:0 0 8px"><b>Nenájdený</b> – do poznámky napíšte, čo sa s vecou stalo, ak to viete.</p>
+      <p class="note" style="margin:0"><b>Počítače, telefóny, tlačiarne, skenery, projektory</b> – doplňte model a sériové číslo alebo IMEI.</p></div>
+    <div class="card admin-only"><h3>Údaje do súpisov</h3>
+      <div style="display:grid;gap:10px">
+        <div class="fld"><label for="aStavK">Dátum inventúry k</label><input type="text" id="aStavK"></div>
+        <div class="grid2"><div class="fld"><label for="aZac">Začiatok inventúry</label><input type="text" id="aZac" placeholder="napr. 17. 12. 2026"></div><div class="fld"><label for="aKon">Ukončenie inventúry</label><input type="text" id="aKon"></div></div>
+        <div id="aKomisie" style="display:grid;gap:10px"></div>
+        <button class="btn pri" id="aUloz" type="button">Uložiť údaje</button></div></div>
+    <div class="card admin-only"><h3>Prístup pre komisiu</h3><dl class="dl" id="pozvanka"></dl><div class="qr" id="qr" hidden></div></div>
+    <div class="card admin-only"><h3>Zoznam majetku z NAV</h3><dl class="dl" id="verziaInfo"></dl>
+      <div class="actions" style="margin-top:12px"><button class="btn" id="nahratBtn" type="button">Nahrať nový Excel od p. Boďovej</button></div>
+      <input type="file" id="nahrat" accept=".xlsx,.xlsm" hidden>
+      <p class="note">Súbor „Úpravy – Riadenie inventúry majetku“. Overené položky ostanú, párujú sa podľa čísla DM.</p></div>
+  </section>
+</main>
+
+<nav class="bottom"><div class="wrap">
+  <button class="on" data-tab="domov" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V4h3M21 7V4h-3M3 17v3h3M21 17v3h-3M7 12h10"/></svg>Sken</button>
+  <button data-tab="miesta" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21V4h9v17M14 8h5v13M9 12h1"/></svg>Miestnosti</button>
+  <button data-tab="supis" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/></svg>Súpis</button>
+  <button data-tab="prehlad" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Prehľad</button>
+  <button data-tab="data" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>Nastavenia</button>
+</div></nav>
+
+<div class="login" id="login"><form class="card" id="loginForm" autocomplete="on">
+  <h2 class="brand"><span>Inventúra <b>majetku</b></span></h2>
+  <p class="note" style="margin:0">BUDIŠ – Lúka a Dobrá Voda. Prihlasuje sa kódom, ktorý ste dostali.</p>
+  <div class="fld"><label for="lMeno">Vaše meno a priezvisko</label><input type="text" id="lMeno" autocomplete="name" required></div>
+  <div class="fld"><label for="lPin">Kód</label><input type="password" id="lPin" inputmode="numeric" autocomplete="current-password" required></div>
+  <div class="err" id="lErr"></div><button class="btn pri" type="submit" id="lBtn">Prihlásiť</button>
+</form></div>
+<div class="modal" id="modal"><div class="sheet" id="sheet"></div></div>
+<div class="scan" id="scan"><video id="scanVideo" playsinline muted></video><div class="bar2"><div class="info">Ťuknite na <b>Odfotiť kód</b>, odfoťte štítok zblízka a potvrďte fotku.</div><div class="msg" id="scanMsg"></div><button class="btn small" id="scanStop" type="button">Hotovo</button><button class="btn pri najst" id="scanNajd" type="button" hidden>Zapísať ako nájdený majetok</button><button class="btn pri" id="scanFotoBtn" type="button">Odfotiť kód</button></div></div>
+<div class="foto" id="foto"><img id="fotoImg" alt="Fotka položky"></div>
+<input type="file" id="fotoVstup" accept="image/*" capture="environment" hidden>
+<input type="file" id="skenVstup" accept="image/*" capture="environment" hidden>
+<div class="toast" id="toast"></div>
+<button class="novaverzia" id="novaVerzia" type="button" hidden>Je nová verzia appky – ťuknite sem a obnoví sa</button>
+<div id="tlac"></div>
+<datalist id="ludia"></datalist>
+
+<script>
+'use strict';
+const K_CONF = 'inv-majetok-conf', K_LIST = 'inv-majetok-zoznam', K_STAV = 'inv-majetok-stav', K_OUT = 'inv-majetok-out';
+const SUPISY = {LKM:'Lúka – krátkodobý majetok', DV:'Dobrá Voda', LDM:'Lúka – dlhodobý majetok'};
+const SUPISY_K = {LKM:'Lúka KM', DV:'Dobrá Voda', LDM:'Lúka DM'};
+const STAVY = ['Vyhovujúci','Na opravu','Na vyradenie','Nepotrebný','Prenajatý','Nenájdený'];
+const OLEPY = ['Olepené','Neolepené','Neolepiteľné'];
+const NIE = 'Nenájdený', OSOBNE = 'L5001';   // L5001 = „Zodpovedná osoba Lúka“ – vec má človek pri sebe, nie je v miestnosti
+const CO_SA_STALO = ['presun na iné stredisko','zlikvidované','zaslané na opravu','rozobraté na ND','odcudzené','nikto nevie'];
+
+/* ---------- pomocné ---------- */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm = s => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/\s+/g,' ').trim();
+const fmtE = n => n == null ? '' : Number(n).toLocaleString('sk-SK',{minimumFractionDigits:2,maximumFractionDigits:2});
+const fmtD = s => { const m = String(s || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? `${+m[3]}. ${+m[2]}. ${m[1]}` : ''; };
+const fmtCas = iso => { const d = new Date(iso); return !iso || isNaN(d) ? '' : d.toLocaleString('sk-SK',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'}); };
+const jeDnes = c => { const d = new Date(c); return !isNaN(d) && d.toDateString() === new Date().toDateString(); };
+const noveId = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+const porovnaj = (a, b) => String(a).localeCompare(String(b), 'sk', {numeric:true});
+function toast(t, ms){ const el = $('#toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), ms || 2600); }
+function nacitajLS(k, def){ try { return JSON.parse(localStorage.getItem(k)) ?? def; } catch(e) { return def; } }
+let lsChyba = false;
+function ulozLS(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch(e) { if (!lsChyba) toast('Mobil neukladá údaje – nezatvárajte appku, kým sa všetko neodošle.', 5000); lsChyba = true; return false; } }
+
+/* ---------- server ---------- */
+function api(fn, ...args){
+  if (window.API_URL) {
+    const ctrl = new AbortController(), t = setTimeout(() => ctrl.abort(), 150000);
+    return fetch(API_URL, {method:'POST', body:JSON.stringify({fn, args}), redirect:'follow', signal:ctrl.signal})
+      .catch(e => { throw new Error(e && e.name === 'AbortError' ? 'NetworkError: spojenie trvá príliš dlho' : 'NetworkError: ' + (e && e.message || 'bez spojenia')); })
+      .then(r => { if (!r.ok) throw new Error('NetworkError: server ' + r.status); return r.json().catch(() => { throw new Error('NetworkError: server odpovedal nezrozumiteľne'); }); })
+      .then(o => { if (o.error) throw new Error(o.error); return o.result; }).finally(() => clearTimeout(t));
+  }
+  return new Promise((ok, ko) => {
+    if (!window.google || !google.script || !google.script.run) { ko(new Error('Appka ešte nie je pripojená na databázu.')); return; }
+    google.script.run.withSuccessHandler(ok).withFailureHandler(e => ko(e instanceof Error ? e : new Error(String((e && e.message) || e))))[fn](...args);
+  });
+}
+const jeChybaKodu = e => /Nesprávny kód|Na toto treba kód/.test(e && e.message || '');
+const jeChybaSiete = e => /Failed|NetworkError|network|Load failed/i.test(e && e.message || '');
+
+/* ---------- stav ---------- */
+let C = Object.assign({pin:'', kto:'', tu:'', supis:'LKM', ako:'um', f:{}}, nacitajLS(K_CONF, {}));
+C.f = Object.assign({um:'', zam:'', stav:'', q:''}, C.f);
+let LIST = nacitajLS(K_LIST, null), SRV = LIST ? nacitajLS(K_STAV, null) : null, OUT = nacitajLS(K_OUT, []), FOTO_OUT = [];
+let V = {ov:{}, na:{}}, MAPA = {}, MIESTA = {}, INDEX = {}, REG = {}, online = null, poslednaSync = null, aktTab = 'domov', posledny = null;
+const ulozConf = () => ulozLS(K_CONF, C), ulozStav = () => ulozLS(K_STAV, SRV), ulozOut = () => ulozLS(K_OUT, OUT);
+const jeAdmin = () => !!SRV && SRV.rola === 'admin';
+const naMapu = arr => { const o = {}; for (const r of arr || []) o[r.id] = r; return o; };
+const kluc = s => String(s ?? '').toUpperCase().replace(/[\s.]+/g, '');
+
+/** Zmena = operácia; rovnako ju použije mobil (hneď) aj server (po odoslaní). */
+function aplikuj(op){
+  const m = op.t === 'over' ? V.ov : V.na, s = m[op.id] || {id:op.id, fotky:[]};
+  const r = Object.assign({}, s, op.patch, {fotky:(s.fotky || []).filter(x => !(op.fotkyDel || []).includes(x)), kto:op.kto, cas:op.cas});
+  if ('zmazane' in op) r.zmazane = !!op.zmazane;
+  m[op.id] = r;
+}
+function obnovView(){ V = {ov:Object.assign({}, SRV && SRV.ov), na:Object.assign({}, SRV && SRV.na)}; OUT.forEach(aplikuj); }
+function postavIndexy(){
+  MAPA = {}; MIESTA = {}; INDEX = {}; REG = {};
+  if (!LIST) return;
+  const pridaj = (k, id, cez) => { k = kluc(k); if (k.length > 2) { const a = INDEX[k] = INDEX[k] || []; if (!a.some(x => x.id === id)) a.push({id, cez}); } };
+  for (const m of LIST.miesta) MIESTA[m.kod] = m.nazov;
+  for (const p of LIST.polozky) { MAPA[p.id] = p; pridaj(p.id, p.id, 'cislo'); if (p.nahr) pridaj(p.nahr, p.id, 'cislo'); if (p.sn) pridaj(p.sn.replace(/^S\/?N:?\s*/i, ''), p.id, 'sn'); }
+  for (const r of LIST.register) for (const k of [r[0], r[1], r[4]]) { const x = kluc(k); if (x.length > 2 && !REG[x]) REG[x] = r; }
+  $('#ludia').innerHTML = [...new Set(LIST.polozky.map(p => p.zam).filter(Boolean))].sort(porovnaj).map(z => `<option value="${esc(z)}">`).join('');
+}
+const miesto = k => !k ? 'bez miestnosti' : (MIESTA[k] || k).replace(/^(L|DV)-/, '').replace(/,\s*čd\./, ', č. d.').replace(/,\s*$/, '');
+const miestoKod = k => k ? `${k} ${miesto(k)}` : 'bez miestnosti';
+const ov = id => { const r = V.ov[id]; return r && !r.zmazane ? r : null; };
+const hotove = id => { const r = ov(id); return !!(r && r.stav && (r.olep || r.stav === NIE)); };
+const skutUm = p => { const r = ov(p.id); return r && r.um || p.um; };
+const polozky = () => LIST ? LIST.polozky.filter(p => p.supis === C.supis) : [];
+const najdene = vsetky => Object.values(V.na).filter(r => !r.zmazane && (vsetky || r.supis === C.supis)).sort((a, b) => String(a.cas).localeCompare(String(b.cas)));
+const jeIT = p => /^(KM)?2241$/.test(p.trieda || '') || /telef|notebook|\bpc\b|počítač|monitor|tlačiar|skener|projektor|iphone|tablet|dokovac|zebra|\bups\b|router/i.test(p.nazov);
+/** Čo na položke treba riešiť (do prehľadu, Excelu a poznámky v tlačive). */
+function rozdiely(p){
+  const r = ov(p.id), o = []; if (!r || !r.stav) return o;
+  if (r.stav === NIE) o.push('nenájdený');
+  else {
+    if (r.um && r.um !== p.um) o.push('iné miesto: ' + miestoKod(r.um));
+    if (r.zam && norm(r.zam) !== norm(p.zam)) o.push('iná osoba: ' + r.zam);
+    if (r.nalep) o.push('na štítku je ' + r.nalep);
+    if (r.sn && kluc(r.sn) !== kluc(p.sn)) o.push('S/N ' + r.sn);
+    if (r.stav !== 'Vyhovujúci' && r.stav !== p.stav) o.push('stav: ' + r.stav.toLowerCase());
+  }
+  return o;
+}
+
+/** Pridá zmenu do fronty, hneď ju ukáže a naplánuje odoslanie. */
+function zmen(op){
+  op.kto = C.kto || ''; op.cas = new Date().toISOString();
+  OUT.push(op); ulozOut(); aplikuj(op); vykresliTicho(); obnovSyncStav();
+  clearTimeout(zmen.t); zmen.t = setTimeout(sync, 800);
+}
+
+/* ---------- synchronizácia ---------- */
+async function nacitajVsetko(){
+  const r = await api('nacitaj', C.pin);
+  LIST = {polozky:r.polozky, miesta:r.miesta, register:r.register};
+  SRV = {rola:r.rola, rev:r.rev, meta:r.meta, ov:naMapu(r.overenia), na:naMapu(r.najdene)};
+  if (!ulozLS(K_LIST, LIST)) ulozLS(K_LIST, {polozky:r.polozky, miesta:r.miesta, register:[]});
+  ulozStav(); online = true; poslednaSync = new Date();
+  postavIndexy(); obnovView(); document.body.classList.toggle('admin', jeAdmin()); vykresli();
+}
+let syncBezi = false, syncZnova = false;
+async function sync(){
+  if (!C.pin || !SRV) return;
+  if (syncBezi) { syncZnova = true; return; }
+  syncBezi = true; obnovSyncStav();
+  try {
+    if (OUT.length) {
+      const davka = OUT.slice(0, 100);
+      await api('zapis', C.pin, davka);
+      // kým prídu zmeny zo servera, ostanú odoslané zápisy v miestnom stave
+      const zvysok = OUT.slice(davka.length); OUT = davka; obnovView(); SRV.ov = V.ov; SRV.na = V.na; OUT = zvysok;
+      ulozStav(); ulozOut(); if (OUT.length) syncZnova = true;
+    }
+    await odosliFotky();
+    const r = await api('zmeny', C.pin, SRV.rev, SRV.meta.verzia);
+    if (r.reload) { await nacitajVsetko(); toast('Zoznam alebo nastavenia sa aktualizovali.'); }
+    else {
+      for (const x of r.overenia || []) SRV.ov[x.id] = x;
+      for (const x of r.najdene || []) SRV.na[x.id] = x;
+      const bolo = r.rev !== SRV.rev; SRV.rev = r.rev;
+      if (bolo) { ulozStav(); obnovView(); vykresliTicho(); }
+    }
+    online = true; poslednaSync = new Date();
+  } catch(e) {
+    if (jeChybaKodu(e)) { odhlas(true); toast('Kód už neplatí – prihláste sa znova.', 4000); } else online = false;
+  } finally { syncBezi = false; obnovSyncStav(); if (syncZnova) { syncZnova = false; setTimeout(sync, 300); } }
+}
+function obnovSyncStav(){
+  const b = $('#syncBtn'), t = $('#syncTxt'), n = OUT.length + FOTO_OUT.length;
+  b.classList.remove('cak','off');
+  if (online === false) { b.classList.add('off'); t.textContent = n ? `Offline · ${n} čaká` : 'Offline'; }
+  else if (n) { b.classList.add('cak'); t.textContent = `Odosiela ${n}`; }
+  else t.textContent = syncBezi && !poslednaSync ? 'Načítava…' : 'Uložené';
+  if (aktTab === 'data') $('#syncInfo').innerHTML = `<dt>Stav</dt><dd>${esc(t.textContent)}</dd><dt>Čaká na odoslanie</dt><dd>${OUT.length} zmien, ${FOTO_OUT.length} fotiek</dd><dt>Naposledy</dt><dd>${poslednaSync ? fmtCas(poslednaSync.toISOString()) : '—'}</dd><dt>Verzia appky</dt><dd>${esc(window.WEB_VERZIA || 'lokálna')}</dd>`;
+}
+setInterval(() => { if (document.visibilityState === 'visible') sync(); }, 15000);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') sync(); });
+window.addEventListener('online', () => sync());
+
+/* ---------- prihlásenie ---------- */
+function ukazLogin(){ $('#lMeno').value = C.kto || ''; $('#lPin').value = ''; $('#lErr').textContent = ''; $('#login').classList.add('on'); }
+$('#loginForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const meno = $('#lMeno').value.trim(), pin = $('#lPin').value.trim(), b = $('#lBtn');
+  if (!meno || !pin) return;
+  b.disabled = true; b.textContent = 'Prihlasujem…'; $('#lErr').textContent = '';
+  try {
+    await api('prihlas', pin); b.textContent = 'Načítavam zoznam…';
+    C.pin = pin; C.kto = meno; await nacitajVsetko(); ulozConf();
+    $('#login').classList.remove('on'); sync();
+    if (!LIST.polozky.length) { if (jeAdmin()) prepni('data'); toast(jeAdmin() ? 'Databáza je prázdna – nahrajte Excel od p. Boďovej.' : 'Zoznam ešte nie je nahratý – ozvite sa správcovi.', 6000); }
+  } catch(err) { if (!SRV) C.pin = ''; $('#lErr').textContent = jeChybaSiete(err) ? 'Nie je spojenie s databázou. Skontrolujte internet – firemná Wi-Fi môže blokovať Google, skúste mobilné dáta.' : err.message; }
+  finally { b.disabled = false; b.textContent = 'Prihlásiť'; }
+});
+function odhlas(vynutene){
+  const n = OUT.length + FOTO_OUT.length;
+  if (!vynutene && n && !confirm(`V mobile čaká ${n} neodoslaných zmien. Po odhlásení sa stratia. Odhlásiť aj tak?`)) return;
+  C.pin = ''; ulozConf();
+  if (!vynutene) { OUT = []; ulozOut(); FOTO_OUT.forEach(f => fotoUloz(f, true)); FOTO_OUT = []; }
+  SRV = null; LIST = null; localStorage.removeItem(K_LIST); localStorage.removeItem(K_STAV);
+  postavIndexy(); obnovView(); document.body.classList.remove('admin'); zavri(); vykresli(); ukazLogin();
+}
+
+/* Pípnutie + vibrácia po skenovaní: ok = vysoké pípnutie, pozor = dve pípnutia, uz = krátky nízky tón, chyba = hlboký bzučiak.
+   Tóny sú krátke WAV vytvorené priamo v appke a hrá ich bežný prehrávač (<audio>) – na iPhone hrá aj v tichom režime
+   (Web Audio tam bolo stlmené), na Androide ide cez hlasitosť médií. Prehliadač pustí zvuk až po ťuknutí, preto sa
+   prehrávač „odomkne“ tichým zvukom pri prvom dotyku. */
+const TONY = {ok:[[2400, .13]], pozor:[[1300, .12], [0, .07], [1300, .12]], uz:[[650, .12]], chyba:[[260, .4]], ticho:[[0, .05]]};
+const VIBRACIE = {ok:70, pozor:[60, 60, 60], uz:40, chyba:[150, 80, 150]};
+function wav(tony){
+  const sr = 22050, n = Math.round(tony.reduce((s, t) => s + t[1], 0) * sr), b = new DataView(new ArrayBuffer(44 + n * 2));
+  const txt = (o, s) => { for (let i = 0; i < s.length; i++) b.setUint8(o + i, s.charCodeAt(i)); };
+  txt(0, 'RIFF'); b.setUint32(4, 36 + n * 2, true); txt(8, 'WAVEfmt '); b.setUint32(16, 16, true); b.setUint16(20, 1, true); b.setUint16(22, 1, true);
+  b.setUint32(24, sr, true); b.setUint32(28, sr * 2, true); b.setUint16(32, 2, true); b.setUint16(34, 16, true); txt(36, 'data'); b.setUint32(40, n * 2, true);
+  let i = 0;
+  for (const [f, d] of tony) {
+    const m = Math.round(d * sr), nab = Math.max(1, Math.min(200, m / 4));   // nábeh a dobeh proti cvaknutiu
+    for (let j = 0; j < m && i < n; j++, i++) {
+      const obal = Math.min(1, j / nab, (m - j) / nab);
+      b.setInt16(44 + i * 2, f ? (Math.sin(2 * Math.PI * f * j / sr) >= 0 ? 1 : -1) * 20000 * obal : 0, true);
+    }
+  }
+  return URL.createObjectURL(new Blob([b], {type:'audio/wav'}));
+}
+const ZVUKY = Object.fromEntries(Object.entries(TONY).map(([k, t]) => [k, wav(t)]));
+const zvukEl = new Audio();
+let zvukOdomknuty = false;
+function hraj(src){
+  zvukEl.pause(); zvukEl.src = src;
+  const p = zvukEl.play();
+  return p && p.then ? p.then(() => { zvukOdomknuty = true; return 'ok'; }) : Promise.resolve('ok');
+}
+function odomkniZvuk(){
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch(e) {}
+  if (zvukOdomknuty || !zvukEl.paused) return;
+  try { hraj(ZVUKY.ticho).catch(() => {}); } catch(e) {}
+}
+['pointerdown', 'touchend', 'click', 'keydown'].forEach(u => document.addEventListener(u, odomkniZvuk, true));
+/** Vráti sľub s výsledkom: 'ok', 'vypnuté' alebo text chyby prehliadača (pre tlačidlo Vyskúšať zvuk). */
+function signal(druh){
+  try { if (navigator.vibrate) navigator.vibrate(VIBRACIE[druh]); } catch(e) {}
+  if (C.zvuk === false) return Promise.resolve('vypnuté');
+  try { return hraj(ZVUKY[druh]).catch(e => (e && e.name || 'chyba') + ': ' + (e && e.message || '')); }
+  catch(e) { return Promise.resolve(String(e && e.message || e)); }
+}
+
+
+
+/* ---------- rozpoznanie štítku ---------- */
+/** Z textu kódu skúsi celé číslo, číslo KM…, 10-miestne číslo a posledné číslo (QR môže niesť aj dlhší text). */
+function najdiKod(text){
+  const t = String(text || '').trim(), k = [kluc(t), ...(t.toUpperCase().match(/KM\d{4,6}|\d{10}|[A-Z]*\d{3,}[A-Z]?/g) || [])];
+  for (const x of [...new Set(k)]) if (INDEX[x]) return {cislo:x, kusy:INDEX[x]};
+  for (const x of [...new Set(k)]) if (REG[x]) return {cislo:x, cudzie:REG[x], kusy:[]};
+  return {cislo:t.slice(0, 60), kusy:[]};
+}
+/** Naskenovaný štítok = vec je v aktuálnej miestnosti a je olepená. Vráti text pre skener. */
+function spracujKod(text, rucne){
+  const n = najdiKod(text), nastav = (druh, nadpis, popis, dalej) => { posledny = Object.assign({druh, nadpis, popis}, dalej); signal(druh === 'ok' ? 'ok' : druh === 'uz' ? 'uz' : 'chyba'); vykresliPosledny(); return nadpis + ' – ' + popis; };
+  $('#scanNajd').hidden = true;
+  if (!n.kusy.length) {
+    $('#scanNajd').hidden = !skenBezi;
+    return n.cudzie ? nastav('chyba', n.cudzie[2], `patrí podľa NAV do súpisu ${n.cudzie[3]}, nie k nám`, {najd:{cislo:n.cudzie[0], nazov:n.cudzie[2], sn:n.cudzie[4] || '', pozn:'Podľa NAV patrí do súpisu ' + n.cudzie[3]}})
+      : nastav('chyba', n.cislo, 'číslo nie je v evidencii', {najd:{cislo:n.cislo}});
+  }
+  if (n.kusy.length > 1) return nastav('pozor', 'Číslo ' + n.cislo, `majú ho ${n.kusy.length} položky, ťuknite sem a vyberte`, {hladaj:n.cislo});
+  const p = MAPA[n.kusy[0].id], r = ov(p.id);
+  if (hotove(p.id)) return nastav('uz', p.nazov, `už overené (${r.kto || '?'}, ${fmtCas(r.cas)})`, {id:p.id});
+  // ručne napísané alebo sériové číslo ešte nehovorí, či je na veci náš štítok – stav doplní človek
+  if (rucne || n.kusy[0].cez === 'sn') { if (!rucne) signal('pozor'); posledny = {druh:'pozor', nadpis:p.nazov, popis:'doplňte stav a olepenie', id:p.id}; vykresliPosledny(); return p.nazov + ' – našlo sa cez sériové číslo, po skončení doplňte stav'; }
+  const patch = Object.assign(povodny(p), {olep:'Olepené', sken:true});
+  patch.stav = patch.stav || (STAVY.includes(p.stav) && p.stav !== NIE ? p.stav : 'Vyhovujúci');
+  if (C.tu && p.um !== OSOBNE) patch.um = C.tu === p.um ? '' : C.tu;
+  zmen({t:'over', id:p.id, patch, zmazane:false});
+  const ine = patch.um ? ` · v evidencii je ${miestoKod(p.um)}` : '';
+  return nastav('ok', p.nazov, `${p.id} ✓ ${patch.stav.toLowerCase()}, olepené${ine}`, {id:p.id});
+}
+const povodny = p => { const r = ov(p.id) || {}; return {stav:r.stav || '', olep:r.olep || '', um:r.um || '', zam:r.zam || '', sn:r.sn || '', nalep:r.nalep || '', pozn:r.pozn || ''}; };
+function vykresliPosledny(){
+  const x = posledny;
+  $('#posledny').innerHTML = !x ? '' : `<button type="button" class="posl ${x.druh === 'chyba' ? 'chyba' : x.druh === 'ok' ? '' : 'pozor'}" data-posledny><span class="i">${x.druh === 'ok' || x.druh === 'uz' ? '✓' : '!'}</span><span><span class="t">${esc(x.nadpis)}</span><div class="s">${esc(x.popis)}</div><div class="s" style="color:var(--accent)">${x.najd ? 'Zapísať ako nájdený majetok' : x.hladaj ? 'Vybrať položku' : 'Otvoriť a upraviť'}</div></span></button>`;
+}
+function otvorPosledny(){
+  const x = posledny; if (!x) return;
+  if (x.najd) otvorNajd(null, x.najd); else if (x.hladaj) otvorVyber(x.hladaj); else if (x.id) otvorDetail(x.id);
+}
+function otvorVyber(cislo){
+  list(`<h2>Číslo ${esc(cislo)}</h2><div class="sub">Vyberte, ktorá vec je pred vami</div>`, `<div class="list">${(INDEX[cislo] || []).map(k => riadokHtml(MAPA[k.id])).join('')}</div>`);
+}
+
+/* ---------- skener ---------- */
+let skenStream = null, skenBezi = false;
+const ZIVA_KAMERA = (() => { try { if (window.top === window.self) return true; } catch(e) {} return false; })();
+let zxingP = null;
+const nacitajZxing = () => zxingP || (zxingP = new Promise((ok, ko) => { const s = document.createElement('script'); s.src = 'https:' + '/' + '/cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js'; s.onload = ok; s.onerror = () => { zxingP = null; ko(new Error('Čítačka kódov sa nenačítala – skúste so signálom alebo napíšte číslo.')); }; document.head.append(s); }));
+/** BarcodeDetector (Android), inak ZXing – číta čiarové aj QR kódy aj na iPhone. */
+async function detektor(){
+  if ('BarcodeDetector' in window) {
+    try { const f = await BarcodeDetector.getSupportedFormats(); if (f && f.length) { const d = new BarcodeDetector({formats:f}); return async src => (await d.detect(src)).map(k => k.rawValue); } } catch(e) {}
+  }
+  await nacitajZxing();
+  const cit = new ZXing.MultiFormatReader(), c = document.createElement('canvas');
+  cit.setHints(new Map([[ZXing.DecodeHintType.TRY_HARDER, true]]));
+  return async (src, max) => {
+    const w = src.videoWidth || src.width, h = src.videoHeight || src.height; if (!w) return [];
+    const k = Math.min(1, (max || 900) / Math.max(w, h)); c.width = Math.round(w * k); c.height = Math.round(h * k);
+    c.getContext('2d', {willReadFrequently:true}).drawImage(src, 0, 0, c.width, c.height);
+    try { return [cit.decodeWithState(new ZXing.BinaryBitmap(new ZXing.HybridBinarizer(new ZXing.HTMLCanvasElementLuminanceSource(c)))).getText()]; } catch(e) { return []; }
+  };
+}
+async function spustiSken(){
+  if (!C.tu) { otvorMiesta(true); return; }
+  $('#scanNajd').hidden = true; $('#scanMsg').textContent = 'Som v: ' + miesto(C.tu) + '. Namierte na štítok.';
+  $('#scan').classList.toggle('foto-rezim', !ZIVA_KAMERA);
+  if (!ZIVA_KAMERA) { $('#scan').classList.add('on'); skenBezi = true; $('#skenVstup').click(); return; }
+  try {
+    const det = await detektor();
+    skenStream = await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment', width:{ideal:1920}, height:{ideal:1080}}});
+    const v = $('#scanVideo'); v.srcObject = skenStream; await v.play();
+    $('#scan').classList.add('on'); skenBezi = true;
+    let posledne = '', kedy = 0;
+    const krok = async () => {
+      if (!skenBezi) return;
+      try { for (const t of await det(v)) if (t && (t !== posledne || Date.now() - kedy > 3500)) { posledne = t; kedy = Date.now(); $('#scanMsg').textContent = spracujKod(t); } } catch(e) {}
+      setTimeout(krok, 220);
+    };
+    krok();
+  } catch(e) { zastavSken(); $('#scan').classList.add('on', 'foto-rezim'); skenBezi = true; $('#scanMsg').textContent = 'Kamera sa nespustila – odfoťte štítok.'; }
+}
+function zastavSken(){ skenBezi = false; if (skenStream) skenStream.getTracks().forEach(t => t.stop()); skenStream = null; $('#scan').classList.remove('on', 'foto-rezim'); vykresli(); }
+async function kodZFotky(subor){
+  $('#scanMsg').textContent = 'Čítam kód z fotky…';
+  try {
+    const det = await detektor(), img = await obrazok(subor);
+    let k = await det(img, 1600); if (!k.length) k = await det(img, 900);
+    if (!k.length) { signal('chyba'); $('#scanMsg').textContent = 'Na fotke som nenašiel kód – odfoťte ho bližšie, alebo napíšte číslo.'; return; }
+    $('#scanMsg').textContent = spracujKod(k[0]); $('#scanFotoBtn').textContent = 'Odfotiť ďalší kód';
+  } catch(e) { signal('chyba'); $('#scanMsg').textContent = e.message; }
+}
+
+/* ---------- fotky (najprv do mobilu, potom na Disk) ---------- */
+function obrazok(subor){
+  if (window.createImageBitmap) return createImageBitmap(subor);
+  return new Promise((ok, ko) => { const i = new Image(), u = URL.createObjectURL(subor); i.onload = () => { URL.revokeObjectURL(u); ok(i); }; i.onerror = () => ko(new Error('Fotka sa nedá otvoriť.')); i.src = u; });
+}
+async function zmensi(subor, max){
+  const img = await obrazok(subor), k = Math.min(1, max / Math.max(img.width, img.height)), c = document.createElement('canvas');
+  c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+  return c.toDataURL('image/jpeg', 0.75).split(',')[1];
+}
+const fotoDb = new Promise(ok => { try { const r = indexedDB.open('inv-majetok-fotky', 1); r.onupgradeneeded = () => r.result.createObjectStore('fotky', {keyPath:'id'}); r.onsuccess = () => ok(r.result); r.onerror = () => ok(null); } catch(e) { ok(null); } });
+async function fotoUloz(f, zmaz){
+  const db = await fotoDb; if (!db) return false;
+  return new Promise(ok => { try { const tx = db.transaction('fotky', 'readwrite'), s = tx.objectStore('fotky'); if (zmaz) s.delete(f.id); else s.put(f); tx.oncomplete = () => ok(true); tx.onerror = tx.onabort = () => ok(false); } catch(e) { ok(false); } });
+}
+fotoDb.then(db => !db ? [] : new Promise(ok => { try { const r = db.transaction('fotky').objectStore('fotky').getAll(); r.onsuccess = () => ok(r.result || []); r.onerror = () => ok([]); } catch(e) { ok([]); } }))
+  .then(u => { if (u.length) { FOTO_OUT = u.filter(f => !FOTO_OUT.some(x => x.id === f.id)).concat(FOTO_OUT); obnovSyncStav(); sync(); } });
+async function zaradFotku(typ, itemId, b64){
+  const f = {id:noveId('F'), typ, itemId, b64, kto:C.kto || '', cas:new Date().toISOString()};
+  FOTO_OUT.push(f); if (!await fotoUloz(f)) toast('Mobil fotku neuloží – nezatvárajte appku, kým sa neodošle.', 4000);
+  obnovSyncStav(); vykresliFotky(); clearTimeout(zmen.t); zmen.t = setTimeout(sync, 300);
+}
+async function odosliFotky(){
+  for (const f of FOTO_OUT.slice()) {
+    if (OUT.some(o => o.t === 'najd' && o.id === f.itemId)) continue;   // vec ešte nie je na serveri
+    try { await api('foto', C.pin, f.typ, f.itemId, f.b64, f.kto); }
+    catch(e) { if (jeChybaKodu(e) || jeChybaSiete(e)) throw e; if (!f.hlasena) { f.hlasena = true; toast('Fotka sa neuložila: ' + e.message, 4000); } continue; }
+    FOTO_OUT = FOTO_OUT.filter(x => x.id !== f.id); fotoUloz(f, true); obnovSyncStav();
+  }
+}
+const fotkyCache = {};
+async function ukazFotku(id){
+  try { toast('Načítavam fotku…'); $('#fotoImg').src = fotkyCache[id] || (fotkyCache[id] = await api('fotoData', C.pin, id)); $('#foto').classList.add('on'); }
+  catch(e) { toast('Fotka sa nenačítala: ' + e.message); }
+}
+
+/* ---------- okno ---------- */
+let D = null;   // rozpracovaný formulár: {typ, id, d, fotky}
+function list(hlava, telo){ $('#sheet').innerHTML = `<div class="hd"><div style="min-width:0">${hlava}</div><button class="x" type="button" data-zavriet aria-label="Zavrieť">×</button></div><div class="bd">${telo}</div>`; $('#sheet').scrollTop = 0; $('#modal').classList.add('on'); }
+function zavri(){ $('#modal').classList.remove('on'); D = null; }
+const volby = (pole, moznosti, hodnota, tri) => `<div class="opt ${tri ? 'tri' : ''}" data-opt="${pole}">${moznosti.map(m => `<button type="button" data-v="${esc(m)}" class="${m === hodnota ? 'on' : ''} ${m === NIE ? 'zle' : ''}">${esc(m)}</button>`).join('')}</div>`;
+function volbyMiest(vybrate, prazdne){
+  const skup = {'Lúka':[], 'Dobrá Voda':[]};
+  for (const m of LIST.miesta) skup[m.kod[0] === 'D' ? 'Dobrá Voda' : 'Lúka'].push(m);
+  return (prazdne == null ? '' : `<option value="">${esc(prazdne)}</option>`) + Object.entries(skup).sort((a, b) => C.supis === 'DV' ? a[0].localeCompare(b[0], 'sk') : 0)
+    .map(([n, a]) => `<optgroup label="${n}">${a.map(m => `<option value="${m.kod}" ${m.kod === vybrate ? 'selected' : ''}>${esc(miestoKod(m.kod))}</option>`).join('')}</optgroup>`).join('');
+}
+function fotkyPole(){ return `<div class="fld"><label>Fotky</label><div class="nfotky" id="dFotky"></div><button class="btn fotobtn" type="button" data-foto>Odfotiť</button></div>`; }
+function vykresliFotky(){
+  const el = $('#dFotky'); if (!el || !D) return;
+  const r = (D.typ === 'najd' ? V.na : V.ov)[D.id];
+  el.innerHTML = D.fotky.map((b, i) => `<div class="nf"><img src="data:image/jpeg;base64,${b}" alt="Nová fotka"><button type="button" data-nf-zmaz="${i}" aria-label="Odobrať">×</button></div>`).join('')
+    + FOTO_OUT.filter(f => f.itemId === D.id).map(f => `<div class="nf"><img src="data:image/jpeg;base64,${f.b64}" alt="Fotka čaká na odoslanie" style="opacity:.6"></div>`).join('')
+    + (r && r.fotky || []).map((id, i) => `<button class="btn small" type="button" data-foto-ukaz="${esc(id)}">Fotka ${i + 1}</button>`).join('');
+}
+
+/* ---------- detail položky ---------- */
+function otvorDetail(id){
+  const p = MAPA[id]; if (!p) return;
+  const r = ov(id), d = povodny(p); D = {typ:'over', id, d, fotky:[]};
+  const ev = [['Miestnosť', miestoKod(p.um)], ['Zodpovedá', p.zam || '—'], ['Stav', [p.stav, p.olep].filter(Boolean).join(', ') || '—'], ['Sériové č.', p.sn], ['Obstarané', fmtD(p.datum)], jeAdmin() ? ['Cena', fmtE(p.cena) + ' €'] : null].filter(x => x && x[1]);
+  list(`<h2>${esc(p.nazov)}</h2><div class="sub">${esc(p.id)}${p.nahr && p.nahr !== p.id ? ' · štítok ' + esc(p.nahr) : ''} · ${esc(SUPISY_K[p.supis])}</div>`,
+   `<div class="evid"><dl class="dl">${ev.map(x => `<dt>${x[0]}</dt><dd>${esc(x[1])}</dd>`).join('')}</dl></div>
+    ${r && r.stav ? `<div class="note">Naposledy zapísal/a ${esc(r.kto || '?')}, ${fmtCas(r.cas)}</div>` : ''}
+    <div class="fld"><label>Skutočný stav</label>${volby('stav', STAVY, d.stav)}</div>
+    <div class="fld" id="dOlep"><label>Štítok s číslom</label>${volby('olep', OLEPY, d.olep, true)}</div>
+    <div class="fld"><label for="dUm">Kde to naozaj je</label><select id="dUm" data-pole="um">${volbyMiest(d.um, 'ako v evidencii – ' + miesto(p.um))}</select>
+      ${C.tu && C.tu !== p.um ? `<div class="ponuka"><button type="button" data-tu>Tu kde som: ${esc(miesto(C.tu))}</button></div>` : ''}</div>
+    <div class="fld"><label for="dPozn" id="dPoznL">Poznámka komisie</label><textarea id="dPozn" data-pole="pozn">${esc(d.pozn)}</textarea><div class="ponuka" id="dPonuka"></div></div>
+    ${jeIT(p) ? '<div class="tip">Výpočtová technika a prístroje: účtáreň chce presný model a sériové číslo alebo IMEI.</div>' : ''}
+    <div class="grid2"><div class="fld"><label for="dSn">Skutočné sériové číslo / IMEI</label><input type="text" id="dSn" data-pole="sn" value="${esc(d.sn)}" placeholder="${esc(p.sn || '')}"></div>
+      <div class="fld"><label for="dNalep">Iné číslo na štítku</label><input type="text" id="dNalep" data-pole="nalep" value="${esc(d.nalep)}" placeholder="len ak nesedí"></div></div>
+    <div class="fld"><label for="dZam">Iná zodpovedná osoba</label><input type="text" id="dZam" data-pole="zam" list="ludia" value="${esc(d.zam)}" placeholder="len ak sa zmenila"></div>
+    ${fotkyPole()}
+    ${r ? '<button class="btn small danger" type="button" data-zrus-over>Vrátiť medzi neoverené</button>' : ''}
+    <div class="uloz"><button class="btn" type="button" data-uloz>Uložiť</button><button class="btn pri" type="button" data-uloz="dalsia">Uložiť a ďalšia</button></div>`);
+  obnovDetail(); vykresliFotky();
+}
+function obnovDetail(){
+  if (!D || D.typ !== 'over') return;
+  const nie = D.d.stav === NIE;
+  $('#dOlep').style.display = nie ? 'none' : '';
+  $('#dPoznL').textContent = nie ? 'Čo sa s majetkom stalo (ak viete)' : D.d.stav === 'Prenajatý' ? 'Meno nájomcu' : 'Poznámka komisie';
+  $('#dPonuka').innerHTML = nie ? CO_SA_STALO.map(x => `<button type="button" data-ponuka="${x}">${x}</button>`).join('') : '';
+}
+function ulozDetail(dalsia){
+  const d = D.d, id = D.id;
+  if (!d.stav) { toast('Vyberte skutočný stav.'); return; }
+  if (d.stav !== NIE && !d.olep) { toast('Vyberte, či je vec olepená.'); return; }
+  const patch = Object.assign({}, d); if (patch.stav === NIE) patch.olep = ''; if (patch.um === MAPA[id].um) patch.um = '';
+  const zoz = dalsia ? vybrane() : [], i = zoz.findIndex(p => p.id === id), fotky = D.fotky;
+  zmen({t:'over', id, patch, zmazane:false}); fotky.forEach(b => zaradFotku('over', id, b));
+  const n = dalsia && zoz.slice(i + 1).concat(zoz.slice(0, Math.max(i, 0))).find(p => p.id !== id && !hotove(p.id));
+  if (n) otvorDetail(n.id); else { zavri(); toast(dalsia ? 'Uložené. V tomto výbere už nič neoverené nie je.' : 'Uložené'); }
+}
+
+/* ---------- nájdený majetok ---------- */
+function otvorNajd(id, predvyplnene){
+  const r = id ? V.na[id] : Object.assign({um:C.tu, supis:C.supis}, predvyplnene), d = {};
+  ['cislo','nazov','sn','um','zam','stred','stav','olep','pozn','supis'].forEach(k => { d[k] = r[k] || ''; });
+  D = {typ:'najd', id:id || noveId('N'), nove:!id, d, fotky:[]};
+  const vst = (k, t, ph) => `<div class="fld"><label for="n_${k}">${t}</label><input type="text" id="n_${k}" data-pole="${k}" value="${esc(d[k])}" placeholder="${ph || ''}" ${k === 'zam' ? 'list="ludia"' : ''}></div>`;
+  list(`<h2>${id ? 'Nájdený majetok' : 'Nový nájdený majetok'}</h2><div class="sub">Vec, ktorá je u nás, ale nie je v súpise</div>`,
+   `${vst('nazov', 'Presný popis *', 'napr. Skriňa šatníková dvojdverová')}
+    <div class="grid2">${vst('cislo', 'Číslo DM / 10-miestne číslo', 'ak ho má')}${vst('sn', 'Výrobné / sériové číslo', 'ak ho má')}</div>
+    <div class="fld"><label for="n_um">Kde to je *</label><select id="n_um" data-pole="um">${volbyMiest(d.um, 'vyberte miestnosť')}</select></div>
+    <div class="grid2">${vst('zam', 'Zodpovedná osoba')}${vst('stred', 'Stredisko', 'napr. 511')}</div>
+    <div class="fld"><label>Stav *</label>${volby('stav', STAVY.filter(s => s !== NIE), d.stav)}</div>
+    <div class="fld"><label>Štítok s číslom *</label>${volby('olep', OLEPY, d.olep, true)}</div>
+    <div class="fld"><label for="n_supis">Súpis</label><select id="n_supis" data-pole="supis">${Object.entries(SUPISY).map(([k, n]) => `<option value="${k}" ${k === d.supis ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
+    <div class="fld"><label for="n_pozn">Poznámka</label><textarea id="n_pozn" data-pole="pozn">${esc(d.pozn)}</textarea></div>
+    ${fotkyPole()}<div class="note">Aspoň jedna fotka je povinná.</div>
+    ${id ? '<button class="btn small danger" type="button" data-najd-zmaz>Odstrániť</button>' : ''}
+    <div class="uloz jeden"><button class="btn pri" type="button" data-najd-uloz>Uložiť</button></div>`);
+  vykresliFotky();
+}
+function ulozNajd(){
+  const d = D.d, chyba = !d.nazov.trim() ? 'Napíšte popis.' : !d.um ? 'Vyberte miestnosť.' : !d.stav ? 'Vyberte stav.' : !d.olep ? 'Vyberte, či je vec olepená.' : D.nove && !D.fotky.length ? 'Pridajte aspoň jednu fotku.' : '';
+  if (chyba) { toast(chyba); return; }
+  const dupl = d.cislo && najdene(true).find(r => r.id !== D.id && kluc(r.cislo) === kluc(d.cislo));
+  if (dupl && !confirm(`Číslo ${d.cislo} je už zapísané medzi nájdeným majetkom (${dupl.nazov}). Zapísať aj tak?`)) return;
+  const {id, fotky} = D;
+  zmen({t:'najd', id, patch:Object.assign({}, d), zmazane:false}); fotky.forEach(b => zaradFotku('najd', id, b));
+  if (posledny && posledny.najd) { posledny = null; vykresliPosledny(); }
+  zavri(); toast('Nájdený majetok uložený');
+}
+
+/* ---------- výber miestnosti ---------- */
+let poVybere = false;
+function otvorMiesta(potomSken){
+  poVybere = !!potomSken;
+  list(`<h2>V ktorej miestnosti ste?</h2><div class="sub">Zapíše sa ku každej naskenovanej veci</div>`, `<input type="search" id="vmHladaj" placeholder="Číslo dverí, názov, kód…"><div class="list" id="vmZoznam"></div>`);
+  vykresliVyberMiest();
+}
+function vykresliVyberMiest(){
+  const q = norm($('#vmHladaj').value), dv = C.supis === 'DV';
+  $('#vmZoznam').innerHTML = LIST.miesta.filter(m => m.kod !== OSOBNE && (q ? norm(miestoKod(m.kod)).includes(q) : (m.kod[0] === 'D') === dv)).map(m => `<button class="miestnost" type="button" data-tu-som="${m.kod}"><span class="m">${esc(miesto(m.kod))}</span><span class="n">${m.kod}</span></button>`).join('') || '<div class="empty-state">Nič sa nenašlo</div>';
+}
+
+/* ---------- vykreslenie ---------- */
+const pill = p => {
+  const r = ov(p.id);
+  if (!hotove(p.id)) return '<span class="pill p-nie">neoverené</span>';
+  if (r.stav === NIE) return '<span class="pill p-manko">nenájdený</span>';
+  return rozdiely(p).length ? '<span class="pill p-prebytok">rozdiel</span>' : '<span class="pill p-ok">overené</span>';
+};
+function riadokHtml(p){
+  const x = rozdiely(p);
+  return `<button class="item" type="button" data-id="${esc(p.id)}"><div class="main"><div class="name">${esc(p.nazov)}</div><div class="sub">${esc([p.id, p.nahr && p.nahr !== p.id ? p.nahr : '', miesto(skutUm(p)), p.zam].filter(Boolean).join(' · '))}</div>${x.length ? `<div class="sub" style="color:var(--warn)">${esc(x.join(' · '))}</div>` : ''}</div>${pill(p)}</button>`;
+}
+const STAVF = {'':['Všetko', () => true], nie:['Neoverené', p => !hotove(p.id)], ok:['Overené', p => hotove(p.id)], roz:['Rozdiely', p => rozdiely(p).length > 0], chyba:['Nenájdené', p => (ov(p.id) || {}).stav === NIE], olep:['Treba olepiť', p => (ov(p.id) || {}).olep === 'Neolepené']};
+function zaklad(){
+  const f = C.f, slova = norm(f.q).split(' ').filter(Boolean);
+  return polozky().filter(p => {
+    if (f.um && (f.um === '-' ? skutUm(p) : skutUm(p) !== f.um)) return false;
+    if (f.zam && (f.zam === '-' ? p.zam : p.zam !== f.zam)) return false;
+    if (!slova.length) return true;
+    const r = ov(p.id) || {}, t = norm([p.nazov, p.id, p.nahr, p.sn, p.zam, miestoKod(skutUm(p)), r.pozn, r.sn, r.zam, r.nalep].join(' '));
+    return slova.every(s => t.includes(s));
+  });
+}
+const vybrane = () => zaklad().filter((STAVF[C.f.stav] || STAVF[''])[1]);
+let limit = 80;
+function vykresliSupis(){
+  const vs = polozky(), pocet = (k, v) => vs.filter(p => k(p) === v).length;
+  const ums = [...new Set(vs.map(skutUm))].sort(porovnaj), zams = [...new Set(vs.map(p => p.zam))].sort(porovnaj);
+  if (C.f.um && C.f.um !== '-' && !ums.includes(C.f.um)) ums.push(C.f.um);
+  $('#fUm').innerHTML = '<option value="">Všetky miestnosti</option>' + ums.map(k => `<option value="${k || '-'}" ${(k || '-') === C.f.um ? 'selected' : ''}>${esc(miesto(k))} (${pocet(skutUm, k)})</option>`).join('');
+  $('#fZam').innerHTML = '<option value="">Všetky osoby</option>' + zams.map(k => `<option value="${esc(k || '-')}" ${(k || '-') === C.f.zam ? 'selected' : ''}>${esc(k || 'bez osoby')} (${pocet(p => p.zam, k)})</option>`).join('');
+  if (document.activeElement !== $('#fHladaj')) $('#fHladaj').value = C.f.q;
+  const z = zaklad();
+  $('#fStav').innerHTML = Object.entries(STAVF).map(([k, [n, t]]) => `<button class="chip ${k === C.f.stav ? 'on' : ''}" type="button" data-stav="${k}">${n}<b>${z.filter(t).length}</b></button>`).join('');
+  const v = vybrane();
+  $('#zoznam').innerHTML = v.slice(0, limit).map(riadokHtml).join('') + (v.length > limit ? `<button class="btn" type="button" data-viac>Ukázať ďalšie (${v.length - limit})</button>` : '') || '<div class="empty-state">V tomto výbere nič nie je</div>';
+}
+function skupiny(ako){
+  const s = {};
+  for (const p of polozky()) { const k = ako === 'um' ? skutUm(p) : p.zam; (s[k] = s[k] || []).push(p); }
+  return Object.entries(s).sort((a, b) => !a[0] ? 1 : !b[0] ? -1 : porovnaj(a[0], b[0]));
+}
+function vykresliMiesta(){
+  document.querySelectorAll('#segMiesta button').forEach(b => b.classList.toggle('on', b.dataset.ako === C.ako));
+  const q = norm($('#mHladaj').value), um = C.ako === 'um';
+  $('#mZoznam').innerHTML = skupiny(C.ako).filter(([k]) => !q || norm(um ? miestoKod(k) : k || 'bez osoby').includes(q)).map(([k, a]) => {
+    const n = a.filter(p => hotove(p.id)).length;
+    return `<button class="miestnost ${n === a.length ? 'hotova' : ''}" type="button" data-skup="${esc(k || '-')}"><span><span class="m">${esc(um ? miesto(k) : k || 'bez osoby')}</span>${um && k ? `<br><span class="k">${k}</span>` : ''}</span><span class="n">${n === a.length ? '✓ ' : ''}${n} / ${a.length}</span><span class="bar"><i style="width:${100 * n / a.length}%"></i></span></button>`;
+  }).join('') || '<div class="empty-state">Nič sa nenašlo</div>';
+}
+const IK = {supis:'<path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/>', dvere:'<path d="M3 21h18M6 21V3h12v18M14 12h1"/>', plus:'<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>', roz:'<path d="M12 3l9 16H3z"/><path d="M12 10v4M12 17h.01"/>'};
+const dlazdica = (ik, t, s, a) => `<button class="tile" type="button" data-akcia="${a}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${IK[ik]}</svg><div><div class="t">${t}</div><div class="s">${esc(s)}</div></div></button>`;
+const kpi = (l, v, t) => `<div class="kpi"><div class="l">${l}</div><div class="v ${t || ''}">${v}</div></div>`;
+function vykresliDomov(){
+  $('#tuTxt').textContent = C.tu ? miestoKod(C.tu) : 'zatiaľ nevybratá';
+  vykresliPosledny();
+  const vs = polozky(), tu = C.tu ? vs.filter(p => skutUm(p) === C.tu) : [], tuN = tu.filter(p => !hotove(p.id)).length;
+  $('#dTiles').innerHTML = dlazdica('dvere', 'V tejto miestnosti', C.tu ? (tu.length ? `neoverené ${tuN} z ${tu.length}` : 'podľa evidencie nič') : 'najprv vyberte miestnosť', 'tu')
+    + dlazdica('plus', 'Nájdený majetok', 'nie je v súpise', 'najd') + dlazdica('supis', 'Neoverené', vs.filter(p => !hotove(p.id)).length + ' položiek', 'nie') + dlazdica('roz', 'Rozdiely', vs.filter(p => rozdiely(p).length).length + ' položiek', 'roz');
+  const dn = Object.values(V.ov).filter(r => !r.zmazane && r.stav && jeDnes(r.cas));
+  $('#dMoje').innerHTML = kpi('Overil/a som', dn.filter(r => r.kto === C.kto).length) + kpi('Všetci spolu', dn.length) + kpi('Nájdené navyše', najdene(true).filter(r => jeDnes(r.cas)).length) + kpi('Nenájdené', dn.filter(r => r.stav === NIE).length);
+}
+function vykresliPrehlad(){
+  const vs = polozky(), hot = vs.filter(p => hotove(p.id)), nie = hot.filter(p => ov(p.id).stav === NIE), roz = vs.filter(p => rozdiely(p).length), na = najdene();
+  $('#kpis').innerHTML = kpi('Overené', `${hot.length} / ${vs.length}`) + kpi('Nenájdené', nie.length, nie.length ? 'bad' : '') + kpi('S rozdielom', roz.length, roz.length ? 'warn' : '') + kpi('Nájdené navyše', na.length)
+    + kpi('Treba olepiť', vs.filter(STAVF.olep[1]).length) + kpi('Na vyradenie', hot.filter(p => ov(p.id).stav === 'Na vyradenie').length) + kpi('Na opravu', hot.filter(p => ov(p.id).stav === 'Na opravu').length) + (jeAdmin() ? kpi('Cena nenájdených', fmtE(nie.reduce((s, p) => s + p.cena, 0)) + ' €') : '');
+  $('#tabRiesit').innerHTML = roz.length ? `<table><tr><th>Číslo</th><th>Názov</th><th>Čo riešiť</th></tr>${roz.slice(0, 300).map(p => `<tr data-id="${esc(p.id)}"><td>${esc(p.id)}</td><td>${esc(p.nazov)}</td><td>${esc(rozdiely(p).concat(ov(p.id).pozn || []).join(' · '))}</td></tr>`).join('')}</table>` : '<p class="note" style="margin:0">Zatiaľ nič.</p>';
+  $('#tabNajdene').innerHTML = na.length ? `<div class="list">${na.map(r => `<button class="item" type="button" data-najd="${esc(r.id)}"><div class="main"><div class="name">${esc(r.nazov)}</div><div class="sub">${esc([r.cislo || 'bez čísla', miesto(r.um), r.kto].filter(Boolean).join(' · '))}</div></div></button>`).join('')}</div>` : '<p class="note" style="margin:0">Zatiaľ nič.</p>';
+  const l = {}; hot.forEach(p => { const k = ov(p.id).kto || 'bez mena'; l[k] = (l[k] || 0) + 1; });
+  $('#tabLudia').innerHTML = Object.keys(l).length ? `<table>${Object.entries(l).sort((a, b) => b[1] - a[1]).map(([k, n]) => `<tr><td>${esc(k)}</td><td class="r">${n}</td></tr>`).join('')}</table>` : '<p class="note" style="margin:0">Zatiaľ nikto.</p>';
+}
+function vykresliData(){
+  const m = SRV ? SRV.meta : {};
+  $('#ktoInput').value = C.kto; $('#zvukSken').checked = C.zvuk !== false;
+  $('#rolaInfo').textContent = jeAdmin() ? 'Prihlásený správca.' : 'Prihlásená komisia – ceny sa nezobrazujú.';
+  if (!jeAdmin()) return;
+  if (!$('#tab-data').contains(document.activeElement)) {
+    $('#aStavK').value = m.stavK; $('#aZac').value = m.zac; $('#aKon').value = m.kon;
+    $('#aKomisie').innerHTML = Object.keys(SUPISY).map(k => `<div class="fld"><label for="ak_${k}">Komisia ${SUPISY_K[k]} – prvý je predseda, každý na nový riadok</label><textarea id="ak_${k}" data-komisia="${k}" rows="4">${esc((m.komisie[k] || []).join('\n'))}</textarea></div>`).join('');
+  }
+  const url = location.href.split(/[?#]/)[0];
+  $('#pozvanka').innerHTML = `<dt>Odkaz</dt><dd>${esc(url)}</dd><dt>Kód komisie</dt><dd class="pin">${esc(m.pinKomisia)}</dd><dt>Databáza</dt><dd><a href="${esc(m.tabulka)}" target="_blank" rel="noopener" style="color:var(--accent)">Google tabuľka</a></dd>`;
+  const q = $('#qr'); if (window.QRCode && q.hidden) { q.hidden = false; new QRCode(q, {text:url, width:180, height:180}); }
+  $('#verziaInfo').innerHTML = `<dt>Stav k</dt><dd>${esc(m.zoznamK || '—')}</dd><dt>Položiek</dt><dd>${LIST.polozky.length}</dd><dt>Súbor</dt><dd>${esc(m.subor)}</dd><dt>Nahraté</dt><dd>${esc(m.nahrate)}</dd>`;
+}
+function vykresli(){
+  $('#whoBtn').textContent = C.kto || 'Prihlásiť';
+  if (!LIST) { obnovSyncStav(); return; }
+  const vs = polozky(), n = vs.filter(p => hotove(p.id)).length, pc = vs.length ? 100 * n / vs.length : 0;
+  $('#progTxt').textContent = `${n} / ${vs.length}`; $('#progBar').style.width = pc + '%'; $('#progPct').textContent = (n < vs.length ? Math.floor(pc) : 100) + ' %';
+  $('#seg').style.display = aktTab === 'data' ? 'none' : '';
+  $('#seg').innerHTML = Object.keys(SUPISY).map(k => { const a = LIST.polozky.filter(p => p.supis === k); return `<button type="button" data-supis="${k}" class="${k === C.supis ? 'on' : ''}">${SUPISY_K[k]}<small>${a.filter(p => hotove(p.id)).length} / ${a.length}</small></button>`; }).join('');
+  ({domov:vykresliDomov, miesta:vykresliMiesta, supis:vykresliSupis, prehlad:vykresliPrehlad, data:vykresliData})[aktTab]();
+  obnovSyncStav();
+}
+function vykresliTicho(){ const y = window.scrollY; vykresli(); window.scrollTo(0, y); }
+function prepni(t){
+  aktTab = t; limit = 80;
+  document.querySelectorAll('.tab').forEach(el => el.classList.toggle('on', el.id === 'tab-' + t));
+  document.querySelectorAll('nav.bottom button').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
+  window.scrollTo(0, 0); vykresli();
+}
+function ukazSupis(f){ C.f = Object.assign({um:'', zam:'', stav:'', q:''}, f); ulozConf(); $('#fHladaj').value = C.f.q; prepni('supis'); }
+
+/* ---------- výstupy ---------- */
+const poznamka = p => { const r = ov(p.id); if (!r) return ''; return [r.pozn, r.nalep ? 'na štítku ' + r.nalep : '', r.zam && norm(r.zam) !== norm(p.zam) ? 'zodp. osoba: ' + r.zam : '', r.sn && kluc(r.sn) !== kluc(p.sn) ? 'S/N ' + r.sn : ''].filter(Boolean).join('; '); };
+function exportXlsx(){
+  if (!window.XLSX) { toast('Excel modul sa nenačítal – skúste so signálom.'); return; }
+  const vs = polozky(), wb = XLSX.utils.book_new(), cena = jeAdmin();
+  const harok = (meno, hlav, riadky, sirky) => { const ws = XLSX.utils.aoa_to_sheet([hlav, ...riadky]); ws['!cols'] = sirky.map(w => ({wch:w})); ws['!autofilter'] = {ref:XLSX.utils.encode_range({s:{r:0,c:0}, e:{r:riadky.length, c:hlav.length - 1}})}; XLSX.utils.book_append_sheet(wb, ws, meno); };
+  const zam = {}; LIST.polozky.forEach(p => { if (p.zam) zam[norm(p.zam)] = p.zamKod; });
+  harok('Súpis', ['Číslo DM','Náhradné číslo','Popis','Sériové číslo','Skutočné sériové číslo','Kód umiestnenia DM','Kód umiestnenia DM popis','Skutočný kód umiestnenia DM','Zodpovedný zamestnanec','Zodpovedný zamestnanec meno','Skutočný zodpovedný zamestnanec','Stredisko kód','Stav olepenia','Skutočný stav olepenia','Stav majetku','Skutočný stav majetku','Poznámka komisie','Overil','Kedy'].concat(cena ? ['Náklady na obstaranie','Účtovná hodnota'] : []),
+    vs.map(p => { const r = ov(p.id) || {}; return [p.id, p.nahr, p.nazov, p.sn, r.sn || '', p.um, MIESTA[p.um] || '', r.um || '', p.zamKod, p.zam, r.zam ? [zam[norm(r.zam)], r.zam].filter(Boolean).join(' ') : '', p.stred, p.olep, r.olep || '', p.stav, r.stav || '', poznamka(p), r.kto || '', fmtCas(r.cas)].concat(cena ? [p.cena, p.zost] : []); }),
+    [12,14,46,18,18,10,34,12,10,22,24,9,13,13,13,13,44,20,14,12,12]);
+  harok('Na riešenie', ['Číslo DM','Popis','Zodpovedný','Miestnosť v evidencii','Čo riešiť','Poznámka','Overil'], vs.filter(p => rozdiely(p).length).map(p => { const r = ov(p.id); return [p.id, p.nazov, p.zam, miestoKod(p.um), rozdiely(p).join('; '), r.pozn || '', r.kto || '']; }), [12,46,22,36,50,40,20]);
+  harok('Treba olepiť', ['Číslo DM','Náhradné číslo','Popis','Kde je','Zodpovedný'], vs.filter(STAVF.olep[1]).map(p => [p.id, p.nahr, p.nazov, miestoKod(skutUm(p)), p.zam]), [12,14,46,36,22]);
+  harok('Nájdený majetok', ['Číslo DM / náhradné','Popis','Sériové číslo','Stredisko','Zodpovedná osoba','Umiestnenie','Stav majetku','Stav olepenia','Poznámka','Fotky','Našiel','Kedy'], najdene().map(r => [r.cislo, r.nazov, r.sn, r.stred, r.zam, miestoKod(r.um), r.stav, r.olep, r.pozn, (r.fotky || []).length, r.kto, fmtCas(r.cas)]), [18,44,18,9,22,36,13,13,40,7,20,14]);
+  harok('Neoverené', ['Číslo DM','Náhradné číslo','Popis','Miestnosť','Zodpovedný'], vs.filter(p => !hotove(p.id)).map(p => [p.id, p.nahr, p.nazov, miestoKod(p.um), p.zam]), [12,14,46,36,22]);
+  const d = new Date(); XLSX.writeFile(wb, `Inventura_${SUPISY_K[C.supis].normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/ /g,'_')}_${d.getDate()}-${d.getMonth() + 1}-${d.getFullYear()}.xlsx`);
+}
+function hlavaTlace(skupina){
+  const m = SRV.meta;
+  return `<h1>Inventúrny súpis majetku</h1><div class="hl"><b>Firma</b><span>BUDIŠ a. s., Budiš, 038 23 Dubové</span><b>Súpis</b><span>${esc(SUPISY[C.supis])}</span><b>Skupina</b><span>${esc(skupina)}</span>
+   <b>Dátum inventúry k</b><span>${esc(m.stavK)}</span><b>Začiatok inventúry</b><span>${esc(m.zac || '……………………')}</span><b>Ukončenie inventúry</b><span>${esc(m.kon || '……………………')}</span></div>`;
+}
+function podpisy(osoba){
+  const k = SRV.meta.komisie[C.supis] || [], r = (t, m) => `<div class="r"><span>${t}</span><span>Meno: ${esc(m || '')}</span><span class="c">Podpis</span></div>`;
+  return `<div class="podp"><b>Prehlásenie</b><br>Prehlasujem, že fyzická inventúra uvedeného majetku sa vykonala za mojej účasti a že žiaden majetok som nezatajil.${osoba === undefined ? '' : r('Zodpovedný pracovník', osoba)}${r('Predseda inventarizačnej komisie', k[0])}${k.slice(1).map(m => r('Člen inventarizačnej komisie', m)).join('')}</div>`;
+}
+function tlac(ako){
+  const cena = jeAdmin();
+  $('#tlac').innerHTML = skupiny2(ako).map(([k, a]) => {
+    const zle = a.filter(p => !hotove(p.id)).length;
+    return `<div class="str">${hlavaTlace(ako === 'um' ? miestoKod(k) : k || 'bez zodpovednej osoby')}${zle ? `<div class="neuk">NEUKONČENÉ – neoverených položiek: ${zle} z ${a.length}</div>` : ''}
+     <table><thead><tr><th>Číslo DM</th><th>Náhradné číslo</th><th>Popis DM</th><th>Dátum obstar.</th>${cena ? '<th class="r">Náklady obstarania</th>' : ''}<th>Sériové číslo</th><th>Zodp. zamest.</th><th>Umiestnenie DM</th><th>Skutočné umiestnenie DM</th><th>Skutočný stav majetku</th><th>Stav olepenia</th><th>Skutočný stav olepenia</th><th>Poznámky komisie</th></tr></thead>
+     <tbody>${a.map(p => { const r = ov(p.id) || {}; return `<tr><td>${esc(p.id)}</td><td>${esc(p.nahr)}</td><td>${esc(p.nazov)}</td><td>${fmtD(p.datum)}</td>${cena ? `<td class="r">${fmtE(p.cena)}</td>` : ''}<td>${esc(p.sn)}</td><td>${esc(p.zam)}</td><td>${esc(miestoKod(p.um))}</td><td>${r.um ? esc(miestoKod(r.um)) : ''}</td><td>${esc(r.stav || '')}</td><td>${esc(p.olep)}</td><td>${esc(r.olep || '')}</td><td>${esc(poznamka(p))}</td></tr>`; }).join('')}</tbody></table>
+     <p><b>Počet záznamov: ${a.length}</b>${cena ? ` &nbsp; Náklady obstarania spolu: <b>${fmtE(a.reduce((s, p) => s + p.cena, 0))} €</b>` : ''}</p>${podpisy(ako === 'zam' ? k : undefined)}</div>`;
+  }).join('');
+  window.print();
+}
+/** V tlačive ostáva vec v skupine podľa evidencie (ako súpis z NAV), nie podľa skutočného miesta. */
+function skupiny2(ako){ const s = {}; for (const p of polozky()) (s[p[ako]] = s[p[ako]] || []).push(p); return Object.entries(s).sort((a, b) => porovnaj(a[0], b[0])); }
+function tlacNajdene(){
+  const a = najdene(); if (!a.length) { toast('V tomto súpise nie je žiadny nájdený majetok.'); return; }
+  $('#tlac').innerHTML = `<div class="str">${hlavaTlace('Nájdený majetok')}<table><thead><tr><th>Číslo DM / náhradné číslo</th><th>Popis DM</th><th>Sériové číslo</th><th>Stredisko</th><th>Zodp. zamest.</th><th>Skutočné umiestnenie DM</th><th>Skutočný stav majetku</th><th>Skutočný stav olepenia</th><th>Poznámky komisie</th></tr></thead><tbody>${a.map(r => `<tr><td>${esc(r.cislo)}</td><td>${esc(r.nazov)}</td><td>${esc(r.sn)}</td><td>${esc(r.stred)}</td><td>${esc(r.zam)}</td><td>${esc(miestoKod(r.um))}</td><td>${esc(r.stav)}</td><td>${esc(r.olep)}</td><td>${esc(r.pozn)}</td></tr>`).join('')}</tbody></table><p><b>Počet záznamov: ${a.length}</b></p>${podpisy()}</div>`;
+  window.print();
+}
+
+/* ---------- nový zoznam z NAV (správca) ---------- */
+function parsujNav(wb){
+  for (const meno of wb.SheetNames) {
+    const r = XLSX.utils.sheet_to_json(wb.Sheets[meno], {header:1, raw:true, defval:''}), ih = r.slice(0, 8).findIndex(x => x.includes('Číslo DM') && x.includes('Popis'));
+    if (ih < 0) continue;
+    const H = {}; r[ih].forEach((n, i) => { H[String(n).trim()] = i; });
+    const chyba = ['Náhradné číslo','Kód umiestnenia DM','Zodpovedný zamestnanec meno','Stav olepenia','Stav majetku','Kód podtriedy DM','Prevádzka'].filter(n => !(n in H));
+    if (chyba.length) throw new Error('V Exceli chýbajú stĺpce: ' + chyba.join(', '));
+    const polozky = [], register = [], nove = {};
+    for (const x of r.slice(ih + 1)) {
+      const g = n => H[n] === undefined ? '' : String(x[H[n]] ?? '').trim(), id = g('Číslo DM'); if (!id) continue;
+      const um = g('Kód umiestnenia DM'), trieda = g('Kód podtriedy DM'), km = /^KM/.test(trieda), kom = g('Komisia');
+      const supis = kom ? ({'Lúka_KM':'LKM','Lúka_DM':'LDM','Dobrá Voda_KM':'DV','Dobrá Voda_DM':'DV'})[kom] : /^D5/.test(um) ? 'DV' : /^L5/.test(um) ? (km ? 'LKM' : 'LDM') : !um && km ? 'LKM' : '';
+      const p1 = String(x[H['Popis']] ?? ''), p2 = g('Popis 2'), nazov = (p2 ? p1 + (p1.length >= 50 ? '' : ' ') + p2 : p1).trim();
+      if (!supis) { register.push([id, g('Náhradné číslo'), p1.trim(), kom.replace('_', ' ') || g('Prevádzka'), g('Sériové číslo')]); continue; }
+      const dt = x[H['Dátum obstarania']], datum = typeof dt === 'number' ? new Date(Math.round((dt - 25569) * 864e5)).toISOString().slice(0, 10) : '';
+      polozky.push({id, supis, nahr:g('Náhradné číslo'), nazov, sn:g('Sériové číslo'), um, zamKod:g('Zodpovedný zamestnanec'), zam:g('Zodpovedný zamestnanec meno').replace(/\s+/g, ' '), stred:g('Stredisko kód'), olep:g('Stav olepenia'), stav:g('Stav majetku'), typ:km ? 'KM' : 'DM', trieda, datum, cena:+x[H['Náklady na obstaranie']] || 0, zost:+x[H['Účtovná hodnota']] || 0});
+      if (um && !MIESTA[um]) nove[um] = g('Kód umiestnenia DM popis');
+    }
+    if (!polozky.length) throw new Error('V Exceli nie je žiadny majetok Lúky ani Dobrej Vody.');
+    if (new Set(polozky.map(p => p.id)).size !== polozky.length) throw new Error('V Exceli sa opakujú čísla DM.');
+    const k = (String(r[0].join(' ') + ' ' + (r[1] || []).join(' ')).match(/k (\d{1,2})\.(\d{1,2})\.(\d{4})/) || []);
+    return {polozky, register, zoznamK:k[1] ? `${+k[1]}. ${+k[2]}. ${k[3]}` : '', miesta:Object.keys(nove).length ? LIST.miesta.concat(Object.entries(nove).map(([kod, nazov]) => ({kod, nazov}))) : []};
+  }
+  throw new Error('Nenašiel som hárok so stĺpcami „Číslo DM“ a „Popis“.');
+}
+async function nahrajExcel(subor){
+  try {
+    const n = parsujNav(XLSX.read(await subor.arrayBuffer(), {type:'array'})), nov = new Set(n.polozky.map(p => p.id));
+    const pribudlo = n.polozky.filter(p => !MAPA[p.id]).length, ubudlo = LIST.polozky.filter(p => !nov.has(p.id)), overene = ubudlo.filter(p => hotove(p.id)).length;
+    if (!confirm(`Nový zoznam${n.zoznamK ? ' k ' + n.zoznamK : ''}: ${n.polozky.length} položiek.\nPribudlo: ${pribudlo}\nUbudlo: ${ubudlo.length}${overene ? ` (z toho ${overene} už overených)` : ''}\n\nNahrať do databázy?`)) return;
+    toast('Nahrávam…', 60000);
+    await api('nahrajVerziu', C.pin, {polozky:n.polozky, miesta:n.miesta, register:n.register}, {subor:subor.name, zoznamK:n.zoznamK, kto:C.kto});
+    await nacitajVsetko(); toast('Nový zoznam je nahratý.');
+  } catch(e) { toast('Nepodarilo sa: ' + e.message, 6000); }
+}
+
+/* ---------- udalosti ---------- */
+const naKlik = (sel, fn) => $(sel).addEventListener('click', fn);
+naKlik('nav.bottom', e => { const b = e.target.closest('[data-tab]'); if (b && LIST) prepni(b.dataset.tab); });
+naKlik('#seg', e => { const b = e.target.closest('[data-supis]'); if (!b) return; C.supis = b.dataset.supis; C.f = {um:'', zam:'', stav:C.f.stav, q:''}; $('#fHladaj').value = ''; if (C.tu && (C.tu[0] === 'D') !== (C.supis === 'DV')) C.tu = ''; limit = 80; ulozConf(); vykresli(); });
+naKlik('[data-miesto-vyber]', () => otvorMiesta());
+naKlik('#skenBtn', spustiSken);
+naKlik('#rucneBtn', () => {
+  const t = $('#rucne').value.trim(); if (!t) return;
+  const n = najdiKod(t); if (n.kusy.length === 1) { $('#rucne').value = ''; otvorDetail(n.kusy[0].id); return; }
+  toast(spracujKod(t, true), 3500); $('#rucne').value = ''; if (n.kusy.length > 1) otvorPosledny();
+});
+$('#rucne').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('#rucneBtn').click(); } });
+naKlik('#posledny', e => { if (e.target.closest('[data-posledny]')) otvorPosledny(); });
+naKlik('#dTiles', e => { const b = e.target.closest('[data-akcia]'); if (!b) return; const a = b.dataset.akcia; if (a === 'najd') otvorNajd(); else if (a === 'tu') { if (C.tu) ukazSupis({um:C.tu}); else otvorMiesta(); } else ukazSupis({stav:a}); });
+naKlik('#segMiesta', e => { const b = e.target.closest('[data-ako]'); if (b) { C.ako = b.dataset.ako; ulozConf(); vykresliMiesta(); } });
+$('#mHladaj').addEventListener('input', vykresliMiesta);
+naKlik('#mZoznam', e => { const b = e.target.closest('[data-skup]'); if (!b) return; const k = b.dataset.skup; if (C.ako === 'um') { if (k !== '-' && k !== OSOBNE) C.tu = k; ukazSupis({um:k}); } else ukazSupis({zam:k}); });
+$('#fUm').addEventListener('change', e => { C.f.um = e.target.value; limit = 80; ulozConf(); vykresliSupis(); });
+$('#fZam').addEventListener('change', e => { C.f.zam = e.target.value; limit = 80; ulozConf(); vykresliSupis(); });
+$('#fHladaj').addEventListener('input', e => { C.f.q = e.target.value; limit = 80; ulozConf(); vykresliSupis(); });
+naKlik('#fStav', e => { const b = e.target.closest('[data-stav]'); if (b) { C.f.stav = b.dataset.stav; limit = 80; ulozConf(); vykresliSupis(); } });
+naKlik('#zoznam', e => { if (e.target.closest('[data-viac]')) { limit += 200; vykresliSupis(); return; } const b = e.target.closest('[data-id]'); if (b) otvorDetail(b.dataset.id); });
+naKlik('[data-najd-nove]', () => otvorNajd());
+naKlik('#tabRiesit', e => { const b = e.target.closest('[data-id]'); if (b) otvorDetail(b.dataset.id); });
+naKlik('#tabNajdene', e => { const b = e.target.closest('[data-najd]'); if (b) otvorNajd(b.dataset.najd); });
+naKlik('#exportBtn', exportXlsx); naKlik('#tlacOsoby', () => tlac('zam')); naKlik('#tlacMiesta', () => tlac('um')); naKlik('#tlacNajdene', tlacNajdene);
+naKlik('#supisBtn', async () => { try { const r = await api('prepocitajSupis', C.pin); toast(`Súpis v tabuľke prepočítaný (${r.riadkov} položiek).`); } catch(e) { toast('Nepodarilo sa: ' + e.message); } });
+naKlik('#whoBtn', () => { if (LIST) prepni('data'); }); naKlik('#syncBtn', () => sync()); naKlik('#syncTerazBtn', () => sync());
+$('#ktoInput').addEventListener('input', e => { C.kto = e.target.value.trim(); ulozConf(); $('#whoBtn').textContent = C.kto; });
+$('#zvukSken').addEventListener('change', e => { C.zvuk = e.target.checked; ulozConf(); });
+naKlik('#zvukTest', async () => { const r = await signal('ok'); toast(r === 'ok' ? 'Ak pípnutie nepočuť, zvýšte hlasitosť médií.' : r === 'vypnuté' ? 'Pípanie je vypnuté.' : 'Prehliadač zvuk nepustil.'); });
+naKlik('#odhlasBtn', () => odhlas(false));
+naKlik('#aUloz', async () => {
+  const komisie = {}; document.querySelectorAll('[data-komisia]').forEach(t => { komisie[t.dataset.komisia] = t.value.split('\n').map(s => s.trim()).filter(Boolean); });
+  try { await api('nastavAdmin', C.pin, {stavK:$('#aStavK').value.trim(), zac:$('#aZac').value.trim(), kon:$('#aKon').value.trim(), komisie}); document.activeElement.blur(); await nacitajVsetko(); toast('Uložené'); } catch(e) { toast('Neuložilo sa: ' + e.message); }
+});
+naKlik('#nahratBtn', () => $('#nahrat').click());
+$('#nahrat').addEventListener('change', e => { if (e.target.files[0]) nahrajExcel(e.target.files[0]); e.target.value = ''; });
+naKlik('#scanStop', zastavSken); naKlik('#scanFotoBtn', () => $('#skenVstup').click());
+naKlik('#scanNajd', () => { zastavSken(); otvorPosledny(); });
+$('#skenVstup').addEventListener('change', e => { if (e.target.files[0]) kodZFotky(e.target.files[0]); e.target.value = ''; });
+$('#fotoVstup').addEventListener('change', async e => { const f = e.target.files[0]; e.target.value = ''; if (!f || !D) return; const d = D; try { d.fotky.push(await zmensi(f, 1600)); vykresliFotky(); } catch(err) { toast('Fotka sa nedá spracovať: ' + err.message, 3500); } });
+naKlik('#foto', () => $('#foto').classList.remove('on'));
+naKlik('#modal', e => {
+  const t = e.target, naj = s => t.closest(s);
+  if (t === $('#modal') || naj('[data-zavriet]')) { zavri(); return; }
+  const tu = naj('[data-tu-som]'); if (tu) { C.tu = tu.dataset.tuSom; ulozConf(); zavri(); vykresli(); if (poVybere) spustiSken(); return; }
+  const it = naj('.item[data-id]'); if (it) { otvorDetail(it.dataset.id); return; }
+  if (!D) return;
+  const o = naj('[data-opt] button');
+  if (o) { const sk = o.parentNode; D.d[sk.dataset.opt] = o.dataset.v; sk.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === o)); obnovDetail(); return; }
+  if (naj('[data-tu]')) { D.d.um = C.tu; $('#dUm').value = C.tu; return; }
+  const po = naj('[data-ponuka]'); if (po) { D.d.pozn = [D.d.pozn.trim(), po.dataset.ponuka].filter(Boolean).join(', '); $('#dPozn').value = D.d.pozn; return; }
+  if (naj('[data-foto]')) { $('#fotoVstup').click(); return; }
+  const nf = naj('[data-nf-zmaz]'); if (nf) { D.fotky.splice(+nf.dataset.nfZmaz, 1); vykresliFotky(); return; }
+  const fu = naj('[data-foto-ukaz]'); if (fu) { ukazFotku(fu.dataset.fotoUkaz); return; }
+  const ul = naj('[data-uloz]'); if (ul) { ulozDetail(ul.dataset.uloz === 'dalsia'); return; }
+  if (naj('[data-zrus-over]')) { if (confirm('Vrátiť položku medzi neoverené? Zapísaný stav sa vymaže.')) { zmen({t:'over', id:D.id, patch:{stav:'', olep:'', um:'', zam:'', sn:'', nalep:'', pozn:'', sken:false}, zmazane:true}); zavri(); } return; }
+  if (naj('[data-najd-uloz]')) { ulozNajd(); return; }
+  if (naj('[data-najd-zmaz]') && confirm('Odstrániť tento nájdený majetok?')) { zmen({t:'najd', id:D.id, patch:{}, zmazane:true}); zavri(); }
+});
+$('#modal').addEventListener('input', e => { if (e.target.id === 'vmHladaj') vykresliVyberMiest(); else if (D && e.target.dataset.pole) D.d[e.target.dataset.pole] = e.target.value; });
+document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; if ($('#scan').classList.contains('on')) zastavSken(); else if ($('#foto').classList.contains('on')) $('#foto').classList.remove('on'); else zavri(); });
+if (window.WEB_VERZIA && 'serviceWorker' in navigator) {
+  const malaSW = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (malaSW) $('#novaVerzia').hidden = false; });
+  const pozri = () => navigator.serviceWorker.getRegistration().then(r => r && r.update()).catch(() => {});
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') pozri(); });
+  setInterval(pozri, 10 * 60000);
+}
+naKlik('#novaVerzia', () => location.reload());
+
+/* ---------- štart ---------- */
+postavIndexy(); obnovView();
+if (C.pin && SRV) { document.body.classList.toggle('admin', jeAdmin()); vykresli(); sync(); }
+else if (C.pin) nacitajVsetko().then(sync).catch(e => { if (jeChybaKodu(e)) { odhlas(true); return; } online = false; obnovSyncStav(); ukazLogin(); $('#lErr').textContent = 'Zoznam sa nenačítal – skontrolujte internet a prihláste sa znova.'; });
+else ukazLogin();
+</script>
+<script>
+// inštalácia a štart bez signálu (service worker); po novej verzii sa appka obnoví pri ďalšom otvorení
+if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+</script>
+</body>
+</html>
