@@ -1,8 +1,8 @@
-// Service worker Inventúra majetku – verzia 4b8107b932
+// Service worker Inventúra majetku – verzia 2a58403fd9
 // Stránka: najprv sieť (nová verzia hneď), bez signálu z pamäte. Knižnice a ikony: z pamäte.
 // GitHub Pages posiela stránku s max-age=600 – preto sa pýta vždy servera (no-cache), inak by mobil 10 min videl starú verziu.
 // Volania servera (script.google.com) sa NIKDY neukladajú – offline fronta zmien je v appke.
-const CACHE = 'majetok-4b8107b932';
+const CACHE = 'majetok-2a58403fd9';
 // čítačky kódov a čísel (asi 8 MB) majú vlastnú pamäť – pri novej verzii appky sa nesťahujú znova
 const CITACKY = 'majetok-citacky-1';
 const ZAKLAD = ['./', 'index.html', 'manifest.webmanifest', 'ikona-192.png', 'ikona-512.png', 'apple-touch-icon.png', 'favicon-32.png'];

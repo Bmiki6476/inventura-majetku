@@ -12,7 +12,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Majetok">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
-<script>window.API_URL = "https://script.google.com/macros/s/AKfycbzM7tOrwTEyLjNl7XC1cnQuO_UqBxNAZCr40NAMw3TJVossYGcI3S3raxiDgwLuUSJdSw/exec"; window.WEB_VERZIA = "4b8107b932";</script>
+<script>window.API_URL = "https://script.google.com/macros/s/AKfycbzM7tOrwTEyLjNl7XC1cnQuO_UqBxNAZCr40NAMw3TJVossYGcI3S3raxiDgwLuUSJdSw/exec"; window.WEB_VERZIA = "2a58403fd9";</script>
 
 <script>
 /* chyba skriptu sa ukáže priamo na stránke (aj v mobile a v rámci Google) */
@@ -331,7 +331,7 @@ main.wrap{padding-top:14px}.evid .dl{margin:0}
   <section class="tab on" id="tab-domov">
     <button class="tu" type="button" data-miesto-vyber><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg><span><span class="l">Som v miestnosti</span><br><span class="v" id="tuTxt"></span></span><span class="z">Zmeniť</span></button>
     <button class="vscan" type="button" id="skenBtn" style="margin-bottom:10px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V4h3M21 7V4h-3M3 17v3h3M21 17v3h-3M7 12h10"/></svg>Skenovať štítky</button>
-    <div class="row" style="flex-wrap:nowrap;margin-bottom:12px"><input type="text" id="rucne" placeholder="alebo napíšte číslo zo štítku" autocomplete="off" style="flex:1"><button class="btn" type="button" id="rucneBtn">Nájsť</button></div>
+    <div class="row" style="flex-wrap:nowrap;margin-bottom:12px"><input type="text" id="rucne" placeholder="alebo hľadajte: číslo, názov, osoba, miestnosť" autocomplete="off" style="flex:1"><button class="btn" type="button" id="rucneBtn">Nájsť</button></div>
     <div id="posledny"></div>
     <div class="tiles" id="dTiles"></div>
     <div class="group"><h2>Dnes</h2></div>
@@ -371,14 +371,19 @@ main.wrap{padding-top:14px}.evid .dl{margin:0}
   </section>
 
   <section class="tab" id="tab-data">
-    <div class="card"><h3>Kto overuje</h3>
-      <input type="text" id="ktoInput" placeholder="Meno a priezvisko" autocomplete="name">
+    <div class="card"><h3>Moje prihlásenie</h3>
+      <p style="margin:0;font-weight:650" id="ktoMeno"></p>
       <p class="note" id="rolaInfo"></p>
+      <button class="btn" id="hesloBtn" type="button" style="margin-bottom:12px">Zmeniť heslo</button>
       <div class="row" style="margin-bottom:10px"><label class="toggle" style="flex:1"><input type="checkbox" id="zvukSken"> Pípnuť pri naskenovaní</label><button class="btn small" id="zvukTest" type="button">Vyskúšať zvuk</button></div>
       <button class="btn small" id="odhlasBtn" type="button">Odhlásiť z tohto mobilu</button></div>
     <div class="card"><h3>Synchronizácia</h3><dl class="dl" id="syncInfo"></dl>
       <div class="actions" style="margin-top:12px"><button class="btn" id="syncTerazBtn" type="button">Synchronizovať teraz</button></div>
       <p class="note">Bez signálu sa dá pracovať ďalej. Zmeny aj fotky čakajú v mobile a odošlú sa samé, keď sa mobil pripojí.</p></div>
+    <div class="card"><h3>Ako hľadať</h3>
+      <p class="note" style="margin:0 0 8px"><b>Sken</b> – namieriť na štítok, alebo do políčka napísať číslo, časť názvu, meno osoby či miestnosť.</p>
+      <p class="note" style="margin:0 0 8px"><b>Miestnosti</b> – zoznam miestností a osôb, pri každej vidno, koľko je overené.</p>
+      <p class="note" style="margin:0"><b>Súpis</b> – výber podľa miestnosti, osoby a stavu: neoverené, nenájdené, rozdiely, treba olepiť. Hore sa prepína krátkodobý, dlhodobý alebo všetko.</p></div>
     <div class="card"><h3>Ako označovať</h3>
       <p class="note" style="margin:0 0 8px"><b>Naskenovaný štítok</b> = vec je tu, vyhovujúca a olepená. Ak to nie je pravda, ťuknite na ňu a opravte.</p>
       <p class="note" style="margin:0 0 8px"><b>Skener</b> číta čiarové aj QR kódy a tiež vytlačené číslo – dajte ho do rámčeka. Pri vytlačenom čísle sa appka najprv spýta, či ide o správnu vec.</p>
@@ -391,7 +396,10 @@ main.wrap{padding-top:14px}.evid .dl{margin:0}
         <div class="grid2"><div class="fld"><label for="aZac">Začiatok inventúry</label><input type="text" id="aZac" placeholder="napr. 17. 12. 2026"></div><div class="fld"><label for="aKon">Ukončenie inventúry</label><input type="text" id="aKon"></div></div>
         <div id="aKomisie" style="display:grid;gap:10px"></div>
         <button class="btn pri" id="aUloz" type="button">Uložiť údaje</button></div></div>
-    <div class="card admin-only"><h3>Prístup pre komisiu</h3><dl class="dl" id="pozvanka"></dl><div class="qr" id="qr" hidden></div></div>
+    <div class="card admin-only"><h3>Ľudia a prístup</h3><dl class="dl" id="pozvanka"></dl>
+      <table style="margin-top:8px"><tbody id="aLudia"></tbody></table>
+      <div class="row" style="flex-wrap:nowrap;margin-top:10px"><input type="text" id="aMeno" placeholder="Meno a priezvisko" style="flex:1"><button class="btn" type="button" id="aPridaj">Pridať</button></div>
+      <div class="qr" id="qr" hidden></div></div>
     <div class="card admin-only"><h3>Zoznam majetku z NAV</h3><dl class="dl" id="verziaInfo"></dl>
       <div class="actions" style="margin-top:12px"><button class="btn" id="nahratBtn" type="button">Nahrať nový Excel od p. Boďovej</button></div>
       <input type="file" id="nahrat" accept=".xlsx,.xlsm" hidden>
@@ -409,9 +417,9 @@ main.wrap{padding-top:14px}.evid .dl{margin:0}
 
 <div class="login" id="login"><form class="card" id="loginForm" autocomplete="on">
   <h2 class="brand"><span>Inventúra <b>majetku</b></span></h2>
-  <p class="note" style="margin:0">BUDIŠ – Lúka a Dobrá Voda. Prihlasuje sa kódom, ktorý ste dostali.</p>
+  <p class="note" style="margin:0">BUDIŠ – prevádzka Lúka. Heslo ste dostali e-mailom, po prihlásení si ho môžete zmeniť.</p>
   <div class="fld"><label for="lMeno">Vaše meno a priezvisko</label><input type="text" id="lMeno" autocomplete="name" required></div>
-  <div class="fld"><label for="lPin">Kód</label><input type="password" id="lPin" inputmode="numeric" autocomplete="current-password" required></div>
+  <div class="fld"><label for="lPin">Heslo</label><input type="password" id="lPin" autocomplete="current-password" autocapitalize="off" required></div>
   <div class="err" id="lErr"></div><button class="btn pri" type="submit" id="lBtn">Prihlásiť</button>
 </form></div>
 <div class="modal" id="modal"><div class="sheet" id="sheet"></div></div>
@@ -427,8 +435,9 @@ main.wrap{padding-top:14px}.evid .dl{margin:0}
 <script>
 'use strict';
 const K_CONF = 'inv-majetok-conf', K_LIST = 'inv-majetok-zoznam', K_STAV = 'inv-majetok-stav', K_OUT = 'inv-majetok-out';
-const SUPISY = {LKM:'Lúka – krátkodobý majetok', DV:'Dobrá Voda', LDM:'Lúka – dlhodobý majetok'};
-const SUPISY_K = {LKM:'Lúka KM', DV:'Dobrá Voda', LDM:'Lúka DM'};
+const SUPISY = {LKM:'Lúka – krátkodobý majetok', LDM:'Lúka – dlhodobý majetok'};
+const SPOLU = 'VS';   // oba súpisy naraz – na hľadanie a prezeranie
+const SUPISY_K = {LKM:'Krátkodobý', LDM:'Dlhodobý', VS:'Všetko'};
 const STAVY = ['Vyhovujúci','Na opravu','Na vyradenie','Nepotrebný','Prenajatý','Nenájdený'];
 const OLEPY = ['Olepené','Neolepené','Neolepiteľné'];
 const NIE = 'Nenájdený', OSOBNE = 'L5001';   // L5001 = „Zodpovedná osoba Lúka“ – vec má človek pri sebe, nie je v miestnosti
@@ -463,7 +472,7 @@ function api(fn, ...args){
     google.script.run.withSuccessHandler(ok).withFailureHandler(e => ko(e instanceof Error ? e : new Error(String((e && e.message) || e))))[fn](...args);
   });
 }
-const jeChybaKodu = e => /Nesprávny kód|Na toto treba kód/.test(e && e.message || '');
+const jeChybaKodu = e => /Nesprávny kód|Na toto treba kód|Prihláste sa znova/.test(e && e.message || '');
 const jeChybaSiete = e => /Failed|NetworkError|network|Load failed/i.test(e && e.message || '');
 
 /* ---------- stav ---------- */
@@ -487,6 +496,8 @@ function obnovView(){ V = {ov:Object.assign({}, SRV && SRV.ov), na:Object.assign
 function postavIndexy(){
   MAPA = {}; MIESTA = {}; INDEX = {}; REG = {};
   if (!LIST) return;
+  LIST.polozky = LIST.polozky.filter(p => SUPISY[p.supis]); LIST.miesta = LIST.miesta.filter(m => m.kod[0] === 'L');   // Dobrá Voda je predaná
+  if (C.supis !== SPOLU && !SUPISY[C.supis]) C.supis = 'LKM'; if (C.tu && !LIST.miesta.some(m => m.kod === C.tu)) C.tu = '';
   const pridaj = (k, id, cez) => { k = kluc(k); if (k.length > 2) { const a = INDEX[k] = INDEX[k] || []; if (!a.some(x => x.id === id)) a.push({id, cez}); } };
   for (const m of LIST.miesta) MIESTA[m.kod] = m.nazov;
   for (const p of LIST.polozky) { MAPA[p.id] = p; pridaj(p.id, p.id, 'cislo'); if (p.nahr) pridaj(p.nahr, p.id, 'cislo'); if (p.sn) { const sn = p.sn.replace(/^S\/?N:?\s*/i, ''); pridaj(sn, p.id, 'sn'); if (/^S\d{6}/i.test(sn)) pridaj(sn.slice(1), p.id, 'sn'); } }
@@ -498,8 +509,8 @@ const miestoKod = k => k ? `${k} ${miesto(k)}` : 'bez miestnosti';
 const ov = id => { const r = V.ov[id]; return r && !r.zmazane ? r : null; };
 const hotove = id => { const r = ov(id); return !!(r && r.stav && (r.olep || r.stav === NIE)); };
 const skutUm = p => { const r = ov(p.id); return r && r.um || p.um; };
-const polozky = () => LIST ? LIST.polozky.filter(p => p.supis === C.supis) : [];
-const najdene = vsetky => Object.values(V.na).filter(r => !r.zmazane && (vsetky || r.supis === C.supis)).sort((a, b) => String(a.cas).localeCompare(String(b.cas)));
+const polozky = () => LIST ? LIST.polozky.filter(p => C.supis === SPOLU || p.supis === C.supis) : [];
+const najdene = vsetky => Object.values(V.na).filter(r => !r.zmazane && (vsetky || C.supis === SPOLU || r.supis === C.supis)).sort((a, b) => String(a.cas).localeCompare(String(b.cas)));
 const jeIT = p => /^(KM)?2241$/.test(p.trieda || '') || /telef|notebook|\bpc\b|počítač|monitor|tlačiar|skener|projektor|iphone|tablet|dokovac|zebra|\bups\b|router/i.test(p.nazov);
 /** Čo na položke treba riešiť (do prehľadu, Excelu a poznámky v tlačive). */
 function rozdiely(p){
@@ -555,7 +566,7 @@ async function sync(){
     }
     online = true; poslednaSync = new Date(); pripravCitacky();
   } catch(e) {
-    if (jeChybaKodu(e)) { odhlas(true); toast('Kód už neplatí – prihláste sa znova.', 4000); } else online = false;
+    if (jeChybaKodu(e)) { odhlas(true); toast('Prihlásenie už neplatí – prihláste sa znova.', 4000); } else online = false;
   } finally { syncBezi = false; obnovSyncStav(); if (syncZnova) { syncZnova = false; setTimeout(sync, 300); } }
 }
 function obnovSyncStav(){
@@ -578,16 +589,45 @@ $('#loginForm').addEventListener('submit', async e => {
   if (!meno || !pin) return;
   b.disabled = true; b.textContent = 'Prihlasujem…'; $('#lErr').textContent = '';
   try {
-    await api('prihlas', pin); b.textContent = 'Načítavam zoznam…';
-    C.pin = pin; C.kto = meno; await nacitajVsetko(); ulozConf();
+    const p = await api('prihlas', meno, pin); b.textContent = 'Načítavam zoznam…';
+    C.pin = p.token; C.kto = p.meno || meno; await nacitajVsetko(); ulozConf();
     $('#login').classList.remove('on'); sync();
     if (!LIST.polozky.length) { if (jeAdmin()) prepni('data'); toast(jeAdmin() ? 'Databáza je prázdna – nahrajte Excel od p. Boďovej.' : 'Zoznam ešte nie je nahratý – ozvite sa správcovi.', 6000); }
+    if (p.zmenit) otvorHeslo(true);
   } catch(err) { if (!SRV) C.pin = ''; $('#lErr').textContent = jeChybaSiete(err) ? 'Nie je spojenie s databázou. Skontrolujte internet – firemná Wi-Fi môže blokovať Google, skúste mobilné dáta.' : err.message; }
   finally { b.disabled = false; b.textContent = 'Prihlásiť'; }
 });
+function otvorHeslo(prve){
+  list(`<h2>${prve ? 'Nastavte si vlastné heslo' : 'Zmeniť heslo'}</h2><div class="sub">${esc(C.kto)}</div>`,
+   `${prve ? '<div class="note">Prihlásili ste sa predvoleným heslom, ktoré majú všetci rovnaké. S vlastným heslom bude pri zápisoch isté, že sú vaše.</div>' : ''}
+    <div class="fld"><label for="hStare">Súčasné heslo</label><input type="password" id="hStare" autocomplete="current-password" autocapitalize="off"></div>
+    <div class="fld"><label for="hNove">Nové heslo (aspoň 6 znakov)</label><input type="password" id="hNove" autocomplete="new-password" autocapitalize="off"></div>
+    <div class="fld"><label for="hNove2">Nové heslo ešte raz</label><input type="password" id="hNove2" autocomplete="new-password" autocapitalize="off"></div>
+    <label class="toggle"><input type="checkbox" id="hUkaz"> Ukázať heslá</label><div class="err" id="hErr"></div>
+    <div class="uloz"><button class="btn" type="button" data-zavriet>${prve ? 'Neskôr' : 'Zrušiť'}</button><button class="btn pri" type="button" id="hUloz">Uložiť heslo</button></div>`);
+}
+async function ulozHeslo(){
+  const a = $('#hStare').value.trim(), n = $('#hNove').value.trim(), e = $('#hErr'), b = $('#hUloz');
+  if (!a || !n) { e.textContent = 'Vyplňte všetky políčka.'; return; }
+  if (n !== $('#hNove2').value.trim()) { e.textContent = 'Nové heslá sa nezhodujú.'; return; }
+  b.disabled = true; e.textContent = '';
+  try { await api('zmenHeslo', C.pin, a, n); zavri(); toast('Heslo je zmenené.', 3500); }
+  catch(x) { e.textContent = jeChybaSiete(x) ? 'Na zmenu hesla treba internet.' : x.message; b.disabled = false; }
+}
+let LUDIA = null;
+function vykresliLudi(){
+  if (!LUDIA) return;
+  $('#aHeslo').textContent = LUDIA.predvolene;
+  $('#aLudia').innerHTML = LUDIA.ludia.map(l => `<tr><td>${esc(l.meno)}<div class="muted small">${l.vypnuty ? 'prístup vypnutý' : (l.vlastne ? 'vlastné heslo' : 'predvolené heslo') + (l.posledne ? ' · prihlásenie ' + esc(l.posledne) : ' · ešte sa neprihlásil/a')}</div></td><td class="r">${l.vypnuty ? `<button class="btn small" type="button" data-clovek="pridaj" data-meno="${esc(l.meno)}">Zapnúť</button>` : `${l.vlastne ? `<button class="btn small" type="button" data-clovek="heslo" data-meno="${esc(l.meno)}">Obnoviť heslo</button> ` : ''}<button class="btn small danger" type="button" data-clovek="vypni" data-meno="${esc(l.meno)}">Vypnúť</button>`}</td></tr>`).join('');
+}
+async function upravLudi(meno, akcia){
+  try { LUDIA = await api('upravCloveka', C.pin, meno, akcia); vykresliLudi(); toast({pridaj:'Prístup je zapnutý, platí predvolené heslo.', heslo:'Platí znova predvolené heslo.', vypni:'Prístup je vypnutý.'}[akcia], 3500); return true; }
+  catch(e) { toast('Nepodarilo sa: ' + e.message, 4500); return false; }
+}
 function odhlas(vynutene){
   const n = OUT.length + FOTO_OUT.length;
   if (!vynutene && n && !confirm(`V mobile čaká ${n} neodoslaných zmien. Po odhlásení sa stratia. Odhlásiť aj tak?`)) return;
+  if (!vynutene && C.pin.length >= 40) api('odhlasZariadenie', C.pin).catch(() => {});
   C.pin = ''; ulozConf();
   if (!vynutene) { OUT = []; ulozOut(); FOTO_OUT.forEach(f => fotoUloz(f, true)); FOTO_OUT = []; }
   SRV = null; LIST = null; localStorage.removeItem(K_LIST); localStorage.removeItem(K_STAV);
@@ -898,10 +938,7 @@ function list(hlava, telo){ $('#sheet').innerHTML = `<div class="hd"><div style=
 function zavri(){ $('#modal').classList.remove('on'); D = null; }
 const volby = (pole, moznosti, hodnota, tri) => `<div class="opt ${tri ? 'tri' : ''}" data-opt="${pole}">${moznosti.map(m => `<button type="button" data-v="${esc(m)}" class="${m === hodnota ? 'on' : ''} ${m === NIE ? 'zle' : ''}">${esc(m)}</button>`).join('')}</div>`;
 function volbyMiest(vybrate, prazdne){
-  const skup = {'Lúka':[], 'Dobrá Voda':[]};
-  for (const m of LIST.miesta) skup[m.kod[0] === 'D' ? 'Dobrá Voda' : 'Lúka'].push(m);
-  return (prazdne == null ? '' : `<option value="">${esc(prazdne)}</option>`) + Object.entries(skup).sort((a, b) => C.supis === 'DV' ? a[0].localeCompare(b[0], 'sk') : 0)
-    .map(([n, a]) => `<optgroup label="${n}">${a.map(m => `<option value="${m.kod}" ${m.kod === vybrate ? 'selected' : ''}>${esc(miestoKod(m.kod))}</option>`).join('')}</optgroup>`).join('');
+  return (prazdne == null ? '' : `<option value="">${esc(prazdne)}</option>`) + LIST.miesta.map(m => `<option value="${m.kod}" ${m.kod === vybrate ? 'selected' : ''}>${esc(miestoKod(m.kod))}</option>`).join('');
 }
 const SKEN_IK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 7V4h3M21 7V4h-3M3 17v3h3M21 17v3h-3M7 12h10"/></svg>';
 const skenBtn = id => `<button type="button" data-sken-pole="${id}" aria-label="Naskenovať">${SKEN_IK}</button>`;
@@ -956,7 +993,7 @@ function ulozDetail(dalsia){
 
 /* ---------- nájdený majetok ---------- */
 function otvorNajd(id, predvyplnene){
-  const r = id ? V.na[id] : Object.assign({um:C.tu, supis:C.supis}, predvyplnene), d = {};
+  const r = id ? V.na[id] : Object.assign({um:C.tu, supis:SUPISY[C.supis] ? C.supis : 'LKM'}, predvyplnene), d = {};
   ['cislo','nazov','sn','um','zam','stred','stav','olep','pozn','supis'].forEach(k => { d[k] = r[k] || ''; });
   D = {typ:'najd', id:id || noveId('N'), nove:!id, d, fotky:[]};
   const vst = (k, t, ph) => `<div class="fld"><label for="n_${k}">${t}</label><div class="sosken"><input type="text" id="n_${k}" data-pole="${k}" value="${esc(d[k])}" placeholder="${ph || ''}" ${k === 'zam' ? 'list="ludia"' : ''}>${k === 'cislo' || k === 'sn' ? skenBtn('n_' + k) : ''}</div></div>`;
@@ -993,8 +1030,8 @@ function otvorMiesta(potomSken){
   vykresliVyberMiest();
 }
 function vykresliVyberMiest(){
-  const q = norm($('#vmHladaj').value), dv = C.supis === 'DV';
-  $('#vmZoznam').innerHTML = LIST.miesta.filter(m => m.kod !== OSOBNE && (q ? norm(miestoKod(m.kod)).includes(q) : (m.kod[0] === 'D') === dv)).map(m => `<button class="miestnost" type="button" data-tu-som="${m.kod}"><span class="m">${esc(miesto(m.kod))}</span><span class="n">${m.kod}</span></button>`).join('') || '<div class="empty-state">Nič sa nenašlo</div>';
+  const q = norm($('#vmHladaj').value);
+  $('#vmZoznam').innerHTML = LIST.miesta.filter(m => m.kod !== OSOBNE && (!q || norm(miestoKod(m.kod)).includes(q))).map(m => `<button class="miestnost" type="button" data-tu-som="${m.kod}"><span class="m">${esc(miesto(m.kod))}</span><span class="n">${m.kod}</span></button>`).join('') || '<div class="empty-state">Nič sa nenašlo</div>';
 }
 
 /* ---------- vykreslenie ---------- */
@@ -1069,15 +1106,16 @@ function vykresliPrehlad(){
 }
 function vykresliData(){
   const m = SRV ? SRV.meta : {};
-  $('#ktoInput').value = C.kto; $('#zvukSken').checked = C.zvuk !== false;
-  $('#rolaInfo').textContent = jeAdmin() ? 'Prihlásený správca.' : 'Prihlásená komisia – ceny sa nezobrazujú.';
+  $('#ktoMeno').textContent = C.kto; $('#hesloBtn').style.display = jeAdmin() ? 'none' : ''; $('#zvukSken').checked = C.zvuk !== false;
+  $('#rolaInfo').textContent = jeAdmin() ? 'Prihlásený správca.' : 'Máte prístup ku všetkým súpisom, miestnostiam aj osobám.';
   if (!jeAdmin()) return;
   if (!$('#tab-data').contains(document.activeElement)) {
     $('#aStavK').value = m.stavK; $('#aZac').value = m.zac; $('#aKon').value = m.kon;
-    $('#aKomisie').innerHTML = Object.keys(SUPISY).map(k => `<div class="fld"><label for="ak_${k}">Komisia ${SUPISY_K[k]} – prvý je predseda, každý na nový riadok</label><textarea id="ak_${k}" data-komisia="${k}" rows="4">${esc((m.komisie[k] || []).join('\n'))}</textarea></div>`).join('');
+    $('#aKomisie').innerHTML = Object.keys(SUPISY).map(k => `<div class="fld"><label for="ak_${k}">${SUPISY[k]} – prvý je predseda, každý na nový riadok</label><textarea id="ak_${k}" data-komisia="${k}" rows="4">${esc((m.komisie[k] || []).join('\n'))}</textarea></div>`).join('');
   }
   const url = location.href.split(/[?#]/)[0];
-  $('#pozvanka').innerHTML = `<dt>Odkaz</dt><dd>${esc(url)}</dd><dt>Kód komisie</dt><dd class="pin">${esc(m.pinKomisia)}</dd><dt>Databáza</dt><dd><a href="${esc(m.tabulka)}" target="_blank" rel="noopener" style="color:var(--accent)">Google tabuľka</a></dd>`;
+  $('#pozvanka').innerHTML = `<dt>Odkaz</dt><dd>${esc(url)}</dd><dt>Predvolené heslo</dt><dd class="pin" id="aHeslo">…</dd><dt>Databáza</dt><dd><a href="${esc(m.tabulka)}" target="_blank" rel="noopener" style="color:var(--accent)">Google tabuľka</a></dd>`;
+  vykresliLudi(); if (!vykresliData.t || Date.now() - vykresliData.t > 20000) { vykresliData.t = Date.now(); api('ludia', C.pin).then(x => { LUDIA = x; if (aktTab === 'data') vykresliLudi(); }).catch(() => {}); }
   const q = $('#qr'); if (window.QRCode && q.hidden) { q.hidden = false; new QRCode(q, {text:url, width:180, height:180}); }
   $('#verziaInfo').innerHTML = `<dt>Stav k</dt><dd>${esc(m.zoznamK || '—')}</dd><dt>Položiek</dt><dd>${LIST.polozky.length}</dd><dt>Súbor</dt><dd>${esc(m.subor)}</dd><dt>Nahraté</dt><dd>${esc(m.nahrate)}</dd>`;
 }
@@ -1087,7 +1125,7 @@ function vykresli(){
   const vs = polozky(), n = vs.filter(p => hotove(p.id)).length, pc = vs.length ? 100 * n / vs.length : 0;
   $('#progTxt').textContent = `${n} / ${vs.length}`; $('#progBar').style.width = pc + '%'; $('#progPct').textContent = (n < vs.length ? Math.floor(pc) : 100) + ' %';
   $('#seg').style.display = aktTab === 'data' ? 'none' : '';
-  $('#seg').innerHTML = Object.keys(SUPISY).map(k => { const a = LIST.polozky.filter(p => p.supis === k); return `<button type="button" data-supis="${k}" class="${k === C.supis ? 'on' : ''}">${SUPISY_K[k]}<small>${a.filter(p => hotove(p.id)).length} / ${a.length}</small></button>`; }).join('');
+  $('#seg').innerHTML = Object.keys(SUPISY_K).map(k => { const a = LIST.polozky.filter(p => k === SPOLU || p.supis === k); return `<button type="button" data-supis="${k}" class="${k === C.supis ? 'on' : ''}">${SUPISY_K[k]}<small>${a.filter(p => hotove(p.id)).length} / ${a.length}</small></button>`; }).join('');
   ({domov:vykresliDomov, miesta:vykresliMiesta, supis:vykresliSupis, prehlad:vykresliPrehlad, data:vykresliData})[aktTab]();
   obnovSyncStav();
 }
@@ -1126,6 +1164,7 @@ function podpisy(osoba){
   return `<div class="podp"><b>Prehlásenie</b><br>Prehlasujem, že fyzická inventúra uvedeného majetku sa vykonala za mojej účasti a že žiaden majetok som nezatajil.${osoba === undefined ? '' : r('Zodpovedný pracovník', osoba)}${r('Predseda inventarizačnej komisie', k[0])}${k.slice(1).map(m => r('Člen inventarizačnej komisie', m)).join('')}</div>`;
 }
 function tlac(ako){
+  if (C.supis === SPOLU) { toast('Na tlač vyberte hore Krátkodobý alebo Dlhodobý – majú rôzne komisie.', 4500); return; }
   const cena = jeAdmin();
   $('#tlac').innerHTML = skupiny2(ako).map(([k, a]) => {
     const zle = a.filter(p => !hotove(p.id)).length;
@@ -1139,6 +1178,7 @@ function tlac(ako){
 /** V tlačive ostáva vec v skupine podľa evidencie (ako súpis z NAV), nie podľa skutočného miesta. */
 function skupiny2(ako){ const s = {}; for (const p of polozky()) (s[p[ako]] = s[p[ako]] || []).push(p); return Object.entries(s).sort((a, b) => porovnaj(a[0], b[0])); }
 function tlacNajdene(){
+  if (C.supis === SPOLU) { toast('Na tlač vyberte hore Krátkodobý alebo Dlhodobý.', 4000); return; }
   const a = najdene(); if (!a.length) { toast('V tomto súpise nie je žiadny nájdený majetok.'); return; }
   $('#tlac').innerHTML = `<div class="str">${hlavaTlace('Nájdený majetok')}<table><thead><tr><th>Číslo DM / náhradné číslo</th><th>Popis DM</th><th>Sériové číslo</th><th>Stredisko</th><th>Zodp. zamest.</th><th>Skutočné umiestnenie DM</th><th>Skutočný stav majetku</th><th>Skutočný stav olepenia</th><th>Poznámky komisie</th></tr></thead><tbody>${a.map(r => `<tr><td>${esc(r.cislo)}</td><td>${esc(r.nazov)}</td><td>${esc(r.sn)}</td><td>${esc(r.stred)}</td><td>${esc(r.zam)}</td><td>${esc(miestoKod(r.um))}</td><td>${esc(r.stav)}</td><td>${esc(r.olep)}</td><td>${esc(r.pozn)}</td></tr>`).join('')}</tbody></table><p><b>Počet záznamov: ${a.length}</b></p>${podpisy()}</div>`;
   window.print();
@@ -1156,14 +1196,14 @@ function parsujNav(wb){
     for (const x of r.slice(ih + 1)) {
       const g = n => H[n] === undefined ? '' : String(x[H[n]] ?? '').trim(), id = g('Číslo DM'); if (!id) continue;
       const um = g('Kód umiestnenia DM'), trieda = g('Kód podtriedy DM'), km = /^KM/.test(trieda), kom = g('Komisia');
-      const supis = kom ? ({'Lúka_KM':'LKM','Lúka_DM':'LDM','Dobrá Voda_KM':'DV','Dobrá Voda_DM':'DV'})[kom] : /^D5/.test(um) ? 'DV' : /^L5/.test(um) ? (km ? 'LKM' : 'LDM') : !um && km ? 'LKM' : '';
+      const supis = kom ? ({'Lúka_KM':'LKM','Lúka_DM':'LDM'})[kom] : /^L5/.test(um) ? (km ? 'LKM' : 'LDM') : !um && km ? 'LKM' : '';
       const p1 = String(x[H['Popis']] ?? ''), p2 = g('Popis 2'), nazov = (p2 ? p1 + (p1.length >= 50 ? '' : ' ') + p2 : p1).trim();
       if (!supis) { register.push([id, g('Náhradné číslo'), p1.trim(), kom.replace('_', ' ') || g('Prevádzka'), g('Sériové číslo')]); continue; }
       const dt = x[H['Dátum obstarania']], datum = typeof dt === 'number' ? new Date(Math.round((dt - 25569) * 864e5)).toISOString().slice(0, 10) : '';
       polozky.push({id, supis, nahr:g('Náhradné číslo'), nazov, sn:g('Sériové číslo'), um, zamKod:g('Zodpovedný zamestnanec'), zam:g('Zodpovedný zamestnanec meno').replace(/\s+/g, ' '), stred:g('Stredisko kód'), olep:g('Stav olepenia'), stav:g('Stav majetku'), typ:km ? 'KM' : 'DM', trieda, datum, cena:+x[H['Náklady na obstaranie']] || 0, zost:+x[H['Účtovná hodnota']] || 0});
-      if (um && !MIESTA[um]) nove[um] = g('Kód umiestnenia DM popis');
+      if (/^L5/.test(um) && !MIESTA[um]) nove[um] = g('Kód umiestnenia DM popis');
     }
-    if (!polozky.length) throw new Error('V Exceli nie je žiadny majetok Lúky ani Dobrej Vody.');
+    if (!polozky.length) throw new Error('V Exceli nie je žiadny majetok Lúky.');
     if (new Set(polozky.map(p => p.id)).size !== polozky.length) throw new Error('V Exceli sa opakujú čísla DM.');
     const k = (String(r[0].join(' ') + ' ' + (r[1] || []).join(' ')).match(/k (\d{1,2})\.(\d{1,2})\.(\d{4})/) || []);
     return {polozky, register, zoznamK:k[1] ? `${+k[1]}. ${+k[2]}. ${k[3]}` : '', miesta:Object.keys(nove).length ? LIST.miesta.concat(Object.entries(nove).map(([kod, nazov]) => ({kod, nazov}))) : []};
@@ -1184,13 +1224,19 @@ async function nahrajExcel(subor){
 /* ---------- udalosti ---------- */
 const naKlik = (sel, fn) => $(sel).addEventListener('click', fn);
 naKlik('nav.bottom', e => { const b = e.target.closest('[data-tab]'); if (b && LIST) prepni(b.dataset.tab); });
-naKlik('#seg', e => { const b = e.target.closest('[data-supis]'); if (!b) return; C.supis = b.dataset.supis; C.f = {um:'', zam:'', stav:C.f.stav, q:''}; $('#fHladaj').value = ''; if (C.tu && (C.tu[0] === 'D') !== (C.supis === 'DV')) C.tu = ''; limit = 80; ulozConf(); vykresli(); });
+naKlik('#seg', e => { const b = e.target.closest('[data-supis]'); if (!b) return; C.supis = b.dataset.supis; C.f = {um:'', zam:'', stav:C.f.stav, q:''}; $('#fHladaj').value = ''; limit = 80; ulozConf(); vykresli(); });
 naKlik('[data-miesto-vyber]', () => otvorMiesta());
 naKlik('#skenBtn', () => spustiSken());
 naKlik('#rucneBtn', () => {
   const t = $('#rucne').value.trim(); if (!t) return;
   const n = najdiKod(t); if (n.kusy.length === 1) { $('#rucne').value = ''; otvorDetail(n.kusy[0].id); return; }
-  toast(spracujKod(t, true), 3500); $('#rucne').value = ''; if (n.kusy.length > 1) otvorPosledny();
+  if (n.kusy.length > 1) { spracujKod(t, true); $('#rucne').value = ''; otvorPosledny(); return; }
+  // nie je to číslo z evidencie – hľadá sa text v oboch súpisoch naraz
+  const stary = C.supis, staryF = C.f; C.supis = SPOLU; C.f = {um:'', zam:'', stav:'', q:t};
+  if (!n.cudzie && zaklad().length) { $('#rucne').value = ''; ukazSupis({q:t}); return; }
+  C.supis = stary; C.f = staryF;
+  if (!n.cudzie && !/\d{3}/.test(t)) { toast('Nič sa nenašlo. Skúste časť názvu alebo iné slovo.', 3500); return; }
+  toast(spracujKod(t, true), 3500); $('#rucne').value = '';
 });
 $('#rucne').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('#rucneBtn').click(); } });
 naKlik('#posledny', e => { if (e.target.closest('[data-posledny]')) otvorPosledny(); });
@@ -1209,7 +1255,9 @@ naKlik('#tabNajdene', e => { const b = e.target.closest('[data-najd]'); if (b) o
 naKlik('#exportBtn', exportXlsx); naKlik('#tlacOsoby', () => tlac('zam')); naKlik('#tlacMiesta', () => tlac('um')); naKlik('#tlacNajdene', tlacNajdene);
 naKlik('#supisBtn', async () => { try { const r = await api('prepocitajSupis', C.pin); toast(`Súpis v tabuľke prepočítaný (${r.riadkov} položiek).`); } catch(e) { toast('Nepodarilo sa: ' + e.message); } });
 naKlik('#whoBtn', () => { if (LIST) prepni('data'); }); naKlik('#syncBtn', () => sync()); naKlik('#syncTerazBtn', () => sync());
-$('#ktoInput').addEventListener('input', e => { C.kto = e.target.value.trim(); ulozConf(); $('#whoBtn').textContent = C.kto; });
+naKlik('#hesloBtn', () => otvorHeslo(false));
+naKlik('#aLudia', e => { const b = e.target.closest('[data-clovek]'); if (!b) return; const a = b.dataset.clovek, m = b.dataset.meno; if (a === 'pridaj' || confirm(a === 'heslo' ? `Vrátiť predvolené heslo pre: ${m}?` : `Vypnúť prístup pre: ${m}?`)) upravLudi(m, a); });
+naKlik('#aPridaj', async () => { const i = $('#aMeno'); if (i.value.trim() && await upravLudi(i.value, 'pridaj')) i.value = ''; });
 $('#zvukSken').addEventListener('change', e => { C.zvuk = e.target.checked; ulozConf(); });
 naKlik('#zvukTest', async () => { const r = await signal('ok'); toast(r === 'ok' ? 'Ak pípnutie nepočuť, zvýšte hlasitosť médií.' : r === 'vypnuté' ? 'Pípanie je vypnuté.' : 'Prehliadač zvuk nepustil.'); });
 naKlik('#odhlasBtn', () => odhlas(false));
@@ -1228,6 +1276,8 @@ naKlik('#foto', () => $('#foto').classList.remove('on'));
 naKlik('#modal', e => {
   const t = e.target, naj = s => t.closest(s);
   if (t === $('#modal') || naj('[data-zavriet]')) { zavri(); return; }
+  if (t.id === 'hUloz') { ulozHeslo(); return; }
+  if (t.id === 'hUkaz') { for (const i of ['hStare', 'hNove', 'hNove2']) $('#' + i).type = t.checked ? 'text' : 'password'; return; }
   const tu = naj('[data-tu-som]'); if (tu) { C.tu = tu.dataset.tuSom; ulozConf(); zavri(); vykresli(); if (poVybere) spustiSken(); return; }
   const it = naj('.item[data-id]'); if (it) { otvorDetail(it.dataset.id); return; }
   if (!D) return;
