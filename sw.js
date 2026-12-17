@@ -1,15 +1,17 @@
-// Service worker Inventúra majetku – verzia a329c48fc8
+// Service worker Inventúra majetku – verzia 4b8107b932
 // Stránka: najprv sieť (nová verzia hneď), bez signálu z pamäte. Knižnice a ikony: z pamäte.
 // GitHub Pages posiela stránku s max-age=600 – preto sa pýta vždy servera (no-cache), inak by mobil 10 min videl starú verziu.
 // Volania servera (script.google.com) sa NIKDY neukladajú – offline fronta zmien je v appke.
-const CACHE = 'majetok-a329c48fc8';
+const CACHE = 'majetok-4b8107b932';
+// čítačky kódov a čísel (asi 8 MB) majú vlastnú pamäť – pri novej verzii appky sa nesťahujú znova
+const CITACKY = 'majetok-citacky-1';
 const ZAKLAD = ['./', 'index.html', 'manifest.webmanifest', 'ikona-192.png', 'ikona-512.png', 'apple-touch-icon.png', 'favicon-32.png'];
 const KNIZNICE = ['cdnjs.cloudflare.com', 'cdn.jsdelivr.net', 'fonts.googleapis.com', 'fonts.gstatic.com'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ZAKLAD.map(u => new Request(u, {cache: 'reload'})))).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x.startsWith('majetok-') && x !== CACHE).map(x => caches.delete(x)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x.startsWith('majetok-') && x !== CACHE && x !== CITACKY).map(x => caches.delete(x)))).then(() => self.clients.claim()));
 });
 self.addEventListener('fetch', e => {
   const r = e.request, u = new URL(r.url);
@@ -19,9 +21,10 @@ self.addEventListener('fetch', e => {
       .catch(() => caches.match('index.html')));
     return;
   }
+  const pamat = u.origin === location.origin && u.pathname.includes('/lib/') ? CITACKY : CACHE;
   if (u.origin === location.origin || KNIZNICE.includes(u.hostname)) {
     e.respondWith(caches.match(r).then(z => z || fetch(r).then(res => {
-      if (res.ok || res.type === 'opaque') { const k = res.clone(); caches.open(CACHE).then(c => c.put(r, k)); }
+      if (res.ok || res.type === 'opaque') { const k = res.clone(); caches.open(pamat).then(c => c.put(r, k)); }
       return res;
     })));
   }

@@ -12,7 +12,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Majetok">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
-<script>window.API_URL = "https://script.google.com/macros/s/AKfycbzM7tOrwTEyLjNl7XC1cnQuO_UqBxNAZCr40NAMw3TJVossYGcI3S3raxiDgwLuUSJdSw/exec"; window.WEB_VERZIA = "a329c48fc8";</script>
+<script>window.API_URL = "https://script.google.com/macros/s/AKfycbzM7tOrwTEyLjNl7XC1cnQuO_UqBxNAZCr40NAMw3TJVossYGcI3S3raxiDgwLuUSJdSw/exec"; window.WEB_VERZIA = "4b8107b932";</script>
 
 <script>
 /* chyba skriptu sa ukáže priamo na stránke (aj v mobile a v rámci Google) */
@@ -290,6 +290,13 @@ main.wrap{padding-top:14px}.evid .dl{margin:0}
 .miestnost.hotova .n{color:var(--ok)}
 .miestnost .m{font-weight:560}.miestnost .k{font-size:12.5px;color:var(--muted)}
 .scan .najst{flex:1 1 100%}
+.scan .kam{flex:1;min-height:0;position:relative;overflow:hidden}
+.scan .kam video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.scan .ram{position:absolute;left:6%;right:6%;top:50%;height:min(24%,170px);transform:translateY(-50%);border:3px solid #fff;border-radius:14px;box-shadow:0 0 0 2000px rgba(0,0,0,.35)}
+.scan.foto-rezim .kam{display:none}
+.scan .otazka{flex:1 1 100%;display:grid;grid-template-columns:1fr 1.6fr;gap:8px}.scan .otazka[hidden]{display:none}
+.scan .bar2 .msg{min-width:0;flex:1 1 55%}
+.sosken{display:flex;gap:6px}.sosken input{flex:1;min-width:0}.sosken button{flex:none;width:46px;padding:0;border:1px solid var(--line);background:var(--chip);border-radius:10px;display:grid;place-items:center;color:var(--accent)}.sosken svg{width:22px;height:22px}
 @media print{
   :root{color-scheme:light}html{background:#fff}
   @page{size:A4 landscape;margin:9mm}
@@ -374,6 +381,7 @@ main.wrap{padding-top:14px}.evid .dl{margin:0}
       <p class="note">Bez signálu sa dá pracovať ďalej. Zmeny aj fotky čakajú v mobile a odošlú sa samé, keď sa mobil pripojí.</p></div>
     <div class="card"><h3>Ako označovať</h3>
       <p class="note" style="margin:0 0 8px"><b>Naskenovaný štítok</b> = vec je tu, vyhovujúca a olepená. Ak to nie je pravda, ťuknite na ňu a opravte.</p>
+      <p class="note" style="margin:0 0 8px"><b>Skener</b> číta čiarové aj QR kódy a tiež vytlačené číslo – dajte ho do rámčeka. Pri vytlačenom čísle sa appka najprv spýta, či ide o správnu vec.</p>
       <p class="note" style="margin:0 0 8px"><b>Olepené</b> – má inventárne číslo alebo 10-miestne číslo a dá sa prečítať. <b>Neolepené</b> – číslo chýba alebo je nečitateľné. <b>Neolepiteľné</b> – vec sa nedá označiť.</p>
       <p class="note" style="margin:0 0 8px"><b>Nenájdený</b> – do poznámky napíšte, čo sa s vecou stalo, ak to viete.</p>
       <p class="note" style="margin:0"><b>Počítače, telefóny, tlačiarne, skenery, projektory</b> – doplňte model a sériové číslo alebo IMEI.</p></div>
@@ -407,7 +415,7 @@ main.wrap{padding-top:14px}.evid .dl{margin:0}
   <div class="err" id="lErr"></div><button class="btn pri" type="submit" id="lBtn">Prihlásiť</button>
 </form></div>
 <div class="modal" id="modal"><div class="sheet" id="sheet"></div></div>
-<div class="scan" id="scan"><video id="scanVideo" playsinline muted></video><div class="bar2"><div class="info">Ťuknite na <b>Odfotiť kód</b>, odfoťte štítok zblízka a potvrďte fotku.</div><div class="msg" id="scanMsg"></div><button class="btn small" id="scanStop" type="button">Hotovo</button><button class="btn pri najst" id="scanNajd" type="button" hidden>Zapísať ako nájdený majetok</button><button class="btn pri" id="scanFotoBtn" type="button">Odfotiť kód</button></div></div>
+<div class="scan" id="scan"><div class="kam"><video id="scanVideo" playsinline muted></video><div class="ram" id="scanRam"></div></div><div class="bar2"><div class="info">Ťuknite na <b>Odfotiť štítok</b>, odfoťte ho zblízka a potvrďte fotku.</div><div class="msg" id="scanMsg"></div><button class="btn small" id="scanSvetlo" type="button" hidden>Svetlo</button><button class="btn small" id="scanStop" type="button">Hotovo</button><div class="otazka" id="scanOtazka" hidden><button class="btn" type="button" id="scanNie">Nie</button><button class="btn pri" type="button" id="scanAno">Áno</button></div><button class="btn pri najst" id="scanNajd" type="button" hidden>Zapísať ako nájdený majetok</button><button class="btn pri" id="scanFotoBtn" type="button">Odfotiť štítok</button></div></div>
 <div class="foto" id="foto"><img id="fotoImg" alt="Fotka položky"></div>
 <input type="file" id="fotoVstup" accept="image/*" capture="environment" hidden>
 <input type="file" id="skenVstup" accept="image/*" capture="environment" hidden>
@@ -481,7 +489,7 @@ function postavIndexy(){
   if (!LIST) return;
   const pridaj = (k, id, cez) => { k = kluc(k); if (k.length > 2) { const a = INDEX[k] = INDEX[k] || []; if (!a.some(x => x.id === id)) a.push({id, cez}); } };
   for (const m of LIST.miesta) MIESTA[m.kod] = m.nazov;
-  for (const p of LIST.polozky) { MAPA[p.id] = p; pridaj(p.id, p.id, 'cislo'); if (p.nahr) pridaj(p.nahr, p.id, 'cislo'); if (p.sn) pridaj(p.sn.replace(/^S\/?N:?\s*/i, ''), p.id, 'sn'); }
+  for (const p of LIST.polozky) { MAPA[p.id] = p; pridaj(p.id, p.id, 'cislo'); if (p.nahr) pridaj(p.nahr, p.id, 'cislo'); if (p.sn) { const sn = p.sn.replace(/^S\/?N:?\s*/i, ''); pridaj(sn, p.id, 'sn'); if (/^S\d{6}/i.test(sn)) pridaj(sn.slice(1), p.id, 'sn'); } }
   for (const r of LIST.register) for (const k of [r[0], r[1], r[4]]) { const x = kluc(k); if (x.length > 2 && !REG[x]) REG[x] = r; }
   $('#ludia').innerHTML = [...new Set(LIST.polozky.map(p => p.zam).filter(Boolean))].sort(porovnaj).map(z => `<option value="${esc(z)}">`).join('');
 }
@@ -545,7 +553,7 @@ async function sync(){
       const bolo = r.rev !== SRV.rev; SRV.rev = r.rev;
       if (bolo) { ulozStav(); obnovView(); vykresliTicho(); }
     }
-    online = true; poslednaSync = new Date();
+    online = true; poslednaSync = new Date(); pripravCitacky();
   } catch(e) {
     if (jeChybaKodu(e)) { odhlas(true); toast('Kód už neplatí – prihláste sa znova.', 4000); } else online = false;
   } finally { syncBezi = false; obnovSyncStav(); if (syncZnova) { syncZnova = false; setTimeout(sync, 300); } }
@@ -632,12 +640,25 @@ function signal(druh){
 
 
 /* ---------- rozpoznanie štítku ---------- */
-/** Z textu kódu skúsi celé číslo, číslo KM…, 10-miestne číslo a posledné číslo (QR môže niesť aj dlhší text). */
+/** QR s webom (nicolauspartner.sk, kavomaty.sk…) je na všetkých štítkoch rovnaký – číslo veci v ňom nie je. */
+const jeWeb = t => /^\s*(https?:|www\.)/i.test(t) || /nicolauspartner|kavomaty/i.test(t);
+/** 10 číslic začínajúcich nulou = telefón na zákaznícku linku (0905 799 100), nie inventárne číslo. */
+const jeTelefon = t => /^0\d{9}$/.test(kluc(t));
+const jeKratke = k => /^\d{1,5}$/.test(k);   // krátke čísla majú aj staré štítky chladničiek – vždy sa pýtať
+/** Z textu kódu skúsi celé číslo a potom jeho časti (QR a GS1 kódy nesú aj iné údaje). Krátke časti sa neberú, zhodli by sa náhodou. */
 function najdiKod(text){
-  const t = String(text || '').trim(), k = [kluc(t), ...(t.toUpperCase().match(/KM\d{4,6}|\d{10}|[A-Z]*\d{3,}[A-Z]?/g) || [])];
-  for (const x of [...new Set(k)]) if (INDEX[x]) return {cislo:x, kusy:INDEX[x]};
-  for (const x of [...new Set(k)]) if (REG[x]) return {cislo:x, cudzie:REG[x], kusy:[]};
-  return {cislo:t.slice(0, 60), kusy:[]};
+  const t = String(text || '').replace(/[\u0000-\u001f]+/g, ' ').trim(), cele = kluc(t), k = [cele];
+  if (/^S\d/.test(cele)) k.push(cele.slice(1));
+  const gs = t.match(/\(21\)([^()\s]+)/); if (gs) k.push(kluc(gs[1]));
+  for (const x of t.toUpperCase().split(/[^A-Z0-9/.-]+/)) for (const y of [x, ...x.split(/[/.-]+/)]) if (y.length >= 5 && /\d/.test(y)) k.push(kluc(y));
+  for (const x of new Set(k)) if (INDEX[x]) return {cislo:x, kusy:INDEX[x]};
+  for (const x of new Set(k)) if (REG[x]) return {cislo:x, cudzie:REG[x], kusy:[]};
+  return {cislo:(gs ? gs[1] : t).slice(0, 60), kusy:[]};
+}
+/** Z viacerých kódov v zábere vyberie ten, ktorý je v evidencii. */
+function najlepsi(texty){
+  const z = texty.filter(t => t && !jeTelefon(t)).map(t => ({t, n:najdiKod(t)}));
+  return z.find(x => x.n.kusy.length) || z.find(x => x.n.cudzie) || z.find(x => !jeWeb(x.t)) || null;
 }
 /** Naskenovaný štítok = vec je v aktuálnej miestnosti a je olepená. Vráti text pre skener. */
 function spracujKod(text, rucne){
@@ -673,54 +694,166 @@ function otvorVyber(cislo){
   list(`<h2>Číslo ${esc(cislo)}</h2><div class="sub">Vyberte, ktorá vec je pred vami</div>`, `<div class="list">${(INDEX[cislo] || []).map(k => riadokHtml(MAPA[k.id])).join('')}</div>`);
 }
 
-/* ---------- skener ---------- */
-let skenStream = null, skenBezi = false;
-const ZIVA_KAMERA = (() => { try { if (window.top === window.self) return true; } catch(e) {} return false; })();
-let zxingP = null;
-const nacitajZxing = () => zxingP || (zxingP = new Promise((ok, ko) => { const s = document.createElement('script'); s.src = 'https:' + '/' + '/cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js'; s.onload = ok; s.onerror = () => { zxingP = null; ko(new Error('Čítačka kódov sa nenačítala – skúste so signálom alebo napíšte číslo.')); }; document.head.append(s); }));
-/** BarcodeDetector (Android), inak ZXing – číta čiarové aj QR kódy aj na iPhone. */
-async function detektor(){
-  if ('BarcodeDetector' in window) {
-    try { const f = await BarcodeDetector.getSupportedFormats(); if (f && f.length) { const d = new BarcodeDetector({formats:f}); return async src => (await d.detect(src)).map(k => k.rawValue); } } catch(e) {}
+/* ---------- čítačky: čiarové a QR kódy (telefón + ZXing), vytlačené čísla (Tesseract) ---------- */
+const LIB = window.LIB_CESTA || new URL('lib/', location.href).href;
+const skript = s => new Promise((ok, ko) => { const e = document.createElement('script'); e.src = LIB + s; e.onload = ok; e.onerror = () => { e.remove(); ko(new Error('Čítačka sa nenačítala – treba signál, alebo napíšte číslo.')); }; document.head.append(e); });
+let zxP = null, ocrP = null, natP = null;
+const nacitajZxing = () => zxP || (zxP = skript('zxing_reader.js').then(() => ZXingWASM.prepareZXingModule({overrides:{locateFile:f => LIB + f}, fireImmediately:true})).catch(e => { zxP = null; throw e; }));
+const nacitajOcr = () => ocrP || (ocrP = skript('tesseract.min.js').then(async () => {
+  const w = await Tesseract.createWorker('eng', 1, {workerPath:LIB + 'worker.min.js', corePath:LIB, langPath:LIB, workerBlobURL:false});
+  await w.setParameters({tessedit_pageseg_mode:'6', tessedit_char_whitelist:'0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ/-'}); return w;
+}).catch(e => { ocrP = null; throw e instanceof Error ? e : new Error(String(e)); }));
+const natCitacka = () => natP || (natP = (async () => { try { const f = 'BarcodeDetector' in window && await BarcodeDetector.getSupportedFormats(); return f && f.length ? new BarcodeDetector({formats:f}) : null; } catch(e) { return null; } })());
+function platno(src, max, vyrez, kontrast){
+  const w = src.videoWidth || src.width, h = src.videoHeight || src.height, v = vyrez || {x:0, y:0, w, h}, k = Math.min(kontrast ? 3 : 1, max / Math.max(v.w, v.h)), c = document.createElement('canvas');
+  c.width = Math.max(1, Math.round(v.w * k)); c.height = Math.max(1, Math.round(v.h * k));
+  const g = c.getContext('2d', {willReadFrequently:true}); g.drawImage(src, v.x, v.y, v.w, v.h, 0, 0, c.width, c.height);
+  if (kontrast) {   // sivá + roztiahnutie kontrastu (tienené a bledé štítky)
+    const d = g.getImageData(0, 0, c.width, c.height), a = d.data, his = new Uint32Array(256); let n = 0;
+    for (let i = 0; i < a.length; i += 4) { const s = (a[i] * 77 + a[i + 1] * 150 + a[i + 2] * 29) >> 8; a[i] = s; his[s]++; n++; }
+    let lo = 0, hi = 255, s = 0; while (lo < 254 && (s += his[lo]) < n * .01) lo++; s = 0; while (hi > lo + 1 && (s += his[hi]) < n * .01) hi--;
+    for (let i = 0; i < a.length; i += 4) { const q = Math.max(0, Math.min(255, (a[i] - lo) * 255 / (hi - lo))); a[i] = a[i + 1] = a[i + 2] = q; }
+    g.putImageData(d, 0, 0);
   }
+  return c;
+}
+async function citajZxing(src, max, dokladne){
   await nacitajZxing();
-  const cit = new ZXing.MultiFormatReader(), c = document.createElement('canvas');
-  cit.setHints(new Map([[ZXing.DecodeHintType.TRY_HARDER, true]]));
-  return async (src, max) => {
-    const w = src.videoWidth || src.width, h = src.videoHeight || src.height; if (!w) return [];
-    const k = Math.min(1, (max || 900) / Math.max(w, h)); c.width = Math.round(w * k); c.height = Math.round(h * k);
-    c.getContext('2d', {willReadFrequently:true}).drawImage(src, 0, 0, c.width, c.height);
-    try { return [cit.decodeWithState(new ZXing.BinaryBitmap(new ZXing.HybridBinarizer(new ZXing.HTMLCanvasElementLuminanceSource(c)))).getText()]; } catch(e) { return []; }
-  };
+  const c = platno(src, max), d = c.getContext('2d').getImageData(0, 0, c.width, c.height);
+  return (await ZXingWASM.readBarcodes(d, {tryHarder:true, tryRotate:true, tryInvert:!!dokladne, tryDownscale:true, maxNumberOfSymbols:8})).filter(r => r.isValid !== false).map(r => r.text);
 }
-async function spustiSken(){
-  if (!C.tu) { otvorMiesta(true); return; }
-  $('#scanNajd').hidden = true; $('#scanMsg').textContent = 'Som v: ' + miesto(C.tu) + '. Namierte na štítok.';
-  $('#scan').classList.toggle('foto-rezim', !ZIVA_KAMERA);
-  if (!ZIVA_KAMERA) { $('#scan').classList.add('on'); skenBezi = true; $('#skenVstup').click(); return; }
+/** Vytlačené číslo → možné čísla. Zoberie sa len to, čo je v evidencii (opraví aj zámeny O/0, I/1, S/5, B/8). */
+const akoCislice = s => s.replace(/O|Q|D/g, '0').replace(/I|L/g, '1').replace(/S/g, '5').replace(/B/g, '8').replace(/Z/g, '2');
+function cislaZTextu(text){
+  const o = [];
+  for (const r of String(text || '').toUpperCase().split('\n')) {
+    const slova = r.split(/\s+/).filter(Boolean);
+    for (const x of [...slova, slova.join('')]) if (x.length >= 5 && x.length <= 24 && /\d/.test(akoCislice(x)) && !jeTelefon(akoCislice(x))) o.push(x);
+  }
+  return [...new Set(o)];
+}
+function zhodaTextu(text){
+  for (const x of cislaZTextu(text)) for (const y of [x, akoCislice(x), x.replace(/^.*?K[MN]/, 'KM').replace(/^KM(.*)$/, (m, z) => 'KM' + akoCislice(z))]) {
+    const k = kluc(y); if (k.length >= 5 && (INDEX[k] || REG[k])) return k;
+  }
+  return '';
+}
+async function citajText(src, max, vyrez){ const w = await nacitajOcr(); return (await w.recognize(platno(src, max, vyrez, true))).data.text; }
+
+/* ---------- skener ---------- */
+let skenStream = null, skenBezi = false, skenPole = null, otazka = null;
+const ZIVA_KAMERA = (() => { try { if (window.top === window.self) return true; } catch(e) {} return false; })();
+const sprava = t => { $('#scanMsg').textContent = t; };
+/** Otázka pred zápisom – pri čísle prečítanom z textu a pri krátkych číslach. */
+function spytaj(text, popis, ano){ otazka = ano; sprava(popis); $('#scanOtazka').hidden = false; $('#scanNajd').hidden = true; signal('pozor'); }
+function zrusOtazku(){ otazka = null; $('#scanOtazka').hidden = true; }
+function popisVeci(k){ const n = najdiKod(k); return n.kusy.length === 1 ? MAPA[n.kusy[0].id].nazov : n.kusy.length ? n.kusy.length + ' položky s týmto číslom' : n.cudzie ? n.cudzie[2] + ' (' + n.cudzie[3] + ')' : 'nie je v evidencii'; }
+function prijmiKod(text){
+  if (skenPole) { const f = skenPole; zastavSken(); f(najdiKod(text).kusy.length ? najdiKod(text).cislo : String(text).replace(/[\u0000-\u001f]+/g, ' ').trim()); signal('ok'); return; }
+  const n = najdiKod(text);
+  if (jeKratke(n.cislo) && (n.kusy.length || n.cudzie)) { spytaj(n.cislo, `Číslo ${n.cislo} – ${popisVeci(n.cislo)}. Je to táto vec?`, () => sprava(spracujKod(n.cislo))); return; }
+  zrusOtazku(); sprava(spracujKod(text));
+}
+function prijmiText(k){
+  if (skenPole) { const f = skenPole; spytaj(k, `Prečítal som ${k}. Je to správne?`, () => { zastavSken(); f(k); }); return; }
+  spytaj(k, `Prečítal som číslo ${k} – ${popisVeci(k)}. Je to táto vec?`, () => sprava(spracujKod(k)));
+}
+/** Časť záberu kamery, ktorú vidno v rámčeku na obrazovke. */
+function vyrezRamceka(v){
+  const a = v.getBoundingClientRect(), r = $('#scanRam').getBoundingClientRect(), k = Math.max(a.width / v.videoWidth, a.height / v.videoHeight);
+  const x = v.videoWidth / 2 + (r.left - a.left - a.width / 2) / k, y = v.videoHeight / 2 + (r.top - a.top - a.height / 2) / k;
+  return {x:Math.max(0, x), y:Math.max(0, y), w:Math.min(v.videoWidth, r.width / k), h:Math.min(v.videoHeight, r.height / k)};
+}
+async function spustiSken(pole){
+  skenPole = typeof pole === 'function' ? pole : null;
+  if (!skenPole && !C.tu) { otvorMiesta(true); return; }
+  zrusOtazku(); $('#scanNajd').hidden = true; $('#scanSvetlo').hidden = true;
+  const uvod = (skenPole ? '' : 'Som v: ' + miesto(C.tu) + '. ') + 'Čiarový kód, QR alebo vytlačené číslo dajte do rámčeka.';
+  sprava(uvod); $('#scan').classList.toggle('foto-rezim', !ZIVA_KAMERA); $('#scan').classList.add('on'); skenBezi = true;
+  nacitajZxing().catch(() => {}); nacitajOcr().catch(() => {});
+  if (!ZIVA_KAMERA) { $('#skenVstup').click(); return; }
   try {
-    const det = await detektor();
     skenStream = await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment', width:{ideal:1920}, height:{ideal:1080}}});
-    const v = $('#scanVideo'); v.srcObject = skenStream; await v.play();
-    $('#scan').classList.add('on'); skenBezi = true;
-    let posledne = '', kedy = 0;
-    const krok = async () => {
-      if (!skenBezi) return;
-      try { for (const t of await det(v)) if (t && (t !== posledne || Date.now() - kedy > 3500)) { posledne = t; kedy = Date.now(); $('#scanMsg').textContent = spracujKod(t); } } catch(e) {}
-      setTimeout(krok, 220);
-    };
-    krok();
-  } catch(e) { zastavSken(); $('#scan').classList.add('on', 'foto-rezim'); skenBezi = true; $('#scanMsg').textContent = 'Kamera sa nespustila – odfoťte štítok.'; }
+    if (!skenBezi) { zastavSken(); return; }
+    const v = $('#scanVideo'), stopa = skenStream.getVideoTracks()[0], vie = stopa.getCapabilities ? stopa.getCapabilities() : {};
+    v.srcObject = skenStream; await v.play();
+    if ((vie.focusMode || []).includes('continuous')) stopa.applyConstraints({advanced:[{focusMode:'continuous'}]}).catch(() => {});
+    $('#scanSvetlo').hidden = !vie.torch; $('#scanSvetlo').dataset.on = '';
+    citajKameru(v, skenStream);
+  } catch(e) { if (skenStream) { skenStream.getTracks().forEach(t => t.stop()); skenStream = null; } $('#scan').classList.add('foto-rezim'); sprava('Kamera sa nespustila – povoľte ju, alebo odfoťte štítok.'); }
 }
-function zastavSken(){ skenBezi = false; if (skenStream) skenStream.getTracks().forEach(t => t.stop()); skenStream = null; $('#scan').classList.remove('on', 'foto-rezim'); vykresli(); }
-async function kodZFotky(subor){
-  $('#scanMsg').textContent = 'Čítam kód z fotky…';
+function citajKameru(v, stream){
+  const bezi = () => skenBezi && skenStream === stream;
+  let posledne = '', kedy = 0, zhoda = Date.now(), neznamy = '', kolo = 0;
+  const kody = async () => {
+    if (!bezi()) return;
+    try {
+      const nat = await natCitacka(); let t = nat ? (await nat.detect(v)).map(k => k.rawValue) : [];
+      if (!najlepsi(t) && (!nat || kolo++ % 2 === 0)) t = t.concat(await citajZxing(v, kolo % 3 ? 1280 : 1920, kolo % 3 === 0));
+      const b = bezi() && najlepsi(t);
+      if (b && !otazka) {
+        zhoda = Date.now();
+        if (b.t !== posledne || Date.now() - kedy > 3500) {
+          // kód mimo evidencie musí prečítať dvakrát rovnako – pri zlom svetle sa čiarový kód občas prečíta zle
+          if (!b.n.kusy.length && !b.n.cudzie && neznamy !== b.t) neznamy = b.t;
+          else { posledne = b.t; kedy = Date.now(); neznamy = ''; prijmiKod(b.t); }
+        } else kedy = Date.now();
+      } else if (!b && t.some(jeWeb) && !otazka) sprava('Toto QR vedie len na web – namierte na číslo pod čiarovým kódom.');
+    } catch(e) {}
+    setTimeout(kody, 160);
+  };
+  let posledText = '';
+  const text = async () => {
+    if (!bezi()) return;
+    if (!otazka && Date.now() - zhoda > 1200) {
+      try {
+        const t = await citajText(v, 1000, vyrezRamceka(v));
+        if (bezi() && !otazka && Date.now() - zhoda > 1200) {
+          const k = zhodaTextu(t) || (skenPole ? cislaZTextu(t).filter(x => /\d{4}/.test(x)).sort((a, b) => b.length - a.length)[0] : cislaZTextu(t).find(x => /^([1-9]\d{9}|KM\d{5})$/.test(x))) || '';
+          if (k && k === posledText && !(k === posledne && Date.now() - kedy < 6000)) { posledne = k; kedy = Date.now(); prijmiText(k); }
+          posledText = k;
+        }
+      } catch(e) {}
+    }
+    setTimeout(text, 250);
+  };
+  kody(); text();
+}
+function zastavSken(){
+  skenBezi = false; skenPole = null; zrusOtazku();
+  if (skenStream) skenStream.getTracks().forEach(t => t.stop());
+  skenStream = null; $('#scan').classList.remove('on', 'foto-rezim'); vykresli();
+}
+async function svetlo(){
+  const b = $('#scanSvetlo'), on = !b.dataset.on, s = skenStream && skenStream.getVideoTracks()[0]; if (!s) return;
+  try { await s.applyConstraints({advanced:[{torch:on}]}); b.dataset.on = on ? '1' : ''; b.textContent = on ? 'Zhasnúť' : 'Svetlo'; } catch(e) { b.hidden = true; }
+}
+/** Číslo z fotky: najprv kódy, potom vytlačené číslo (aj otočené). Vráti {kod} alebo {text}. */
+async function precitajFotku(img){
+  const nat = await natCitacka(); let t = [];
+  if (nat) try { t = (await nat.detect(img)).map(k => k.rawValue); } catch(e) {}
+  for (const [m, d] of [[2400, true], [1400, true]]) { const b = najlepsi(t); if (b && (b.n.kusy.length || b.n.cudzie)) return {kod:b.t}; try { t = t.concat(await citajZxing(img, m, d)); } catch(e) {} }
+  const b = najlepsi(t); if (b && (b.n.kusy.length || b.n.cudzie || skenPole)) return {kod:b.t};
   try {
-    const det = await detektor(), img = await obrazok(subor);
-    let k = await det(img, 1600); if (!k.length) k = await det(img, 900);
-    if (!k.length) { signal('chyba'); $('#scanMsg').textContent = 'Na fotke som nenašiel kód – odfoťte ho bližšie, alebo napíšte číslo.'; return; }
-    $('#scanMsg').textContent = spracujKod(k[0]); $('#scanFotoBtn').textContent = 'Odfotiť ďalší kód';
-  } catch(e) { signal('chyba'); $('#scanMsg').textContent = e.message; }
+    const w = await nacitajOcr(), koniec = Date.now() + (b ? 4000 : 10000);   // dlhšie nehľadať – rýchlejšie je odfotiť znova
+    for (const uhol of [0, 180, 90, 270]) {
+      if (Date.now() > koniec) break;
+      let z = platno(img, 1500, null, true);
+      if (uhol) { const c = document.createElement('canvas'), o = uhol % 180; c.width = o ? z.height : z.width; c.height = o ? z.width : z.height; const g = c.getContext('2d'); g.translate(c.width / 2, c.height / 2); g.rotate(uhol * Math.PI / 180); g.drawImage(z, -z.width / 2, -z.height / 2); z = c; }
+      for (const psm of ['11', '6']) { if (Date.now() > koniec) break; await w.setParameters({tessedit_pageseg_mode:psm}); const k = zhodaTextu((await w.recognize(z)).data.text); if (k) return {text:k}; }
+      if (uhol === 0 && b) break;   // kód je čitateľný, len nie je v evidencii – netreba otáčať
+    }
+  } catch(e) {} finally { if (ocrP) ocrP.then(w => w.setParameters({tessedit_pageseg_mode:'6'})).catch(() => {}); }
+  return b ? {kod:b.t} : {web:t.some(jeWeb)};
+}
+async function kodZFotky(subor){
+  zrusOtazku(); sprava('Čítam fotku…');
+  try {
+    const r = await precitajFotku(await obrazok(subor));
+    if (r.kod) prijmiKod(r.kod); else if (r.text) prijmiText(r.text);
+    else { signal('chyba'); sprava(r.web ? 'Na fotke je len QR s webom – odfoťte číslo pod čiarovým kódom.' : 'Číslo sa nedá prečítať – odfoťte ho bližšie, alebo ho napíšte.'); }
+    $('#scanFotoBtn').textContent = 'Odfotiť ďalší štítok';
+  } catch(e) { signal('chyba'); sprava('Fotka sa nedá spracovať: ' + e.message); }
 }
 
 /* ---------- fotky (najprv do mobilu, potom na Disk) ---------- */
@@ -770,6 +903,8 @@ function volbyMiest(vybrate, prazdne){
   return (prazdne == null ? '' : `<option value="">${esc(prazdne)}</option>`) + Object.entries(skup).sort((a, b) => C.supis === 'DV' ? a[0].localeCompare(b[0], 'sk') : 0)
     .map(([n, a]) => `<optgroup label="${n}">${a.map(m => `<option value="${m.kod}" ${m.kod === vybrate ? 'selected' : ''}>${esc(miestoKod(m.kod))}</option>`).join('')}</optgroup>`).join('');
 }
+const SKEN_IK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 7V4h3M21 7V4h-3M3 17v3h3M21 17v3h-3M7 12h10"/></svg>';
+const skenBtn = id => `<button type="button" data-sken-pole="${id}" aria-label="Naskenovať">${SKEN_IK}</button>`;
 function fotkyPole(){ return `<div class="fld"><label>Fotky</label><div class="nfotky" id="dFotky"></div><button class="btn fotobtn" type="button" data-foto>Odfotiť</button></div>`; }
 function vykresliFotky(){
   const el = $('#dFotky'); if (!el || !D) return;
@@ -793,8 +928,8 @@ function otvorDetail(id){
       ${C.tu && C.tu !== p.um ? `<div class="ponuka"><button type="button" data-tu>Tu kde som: ${esc(miesto(C.tu))}</button></div>` : ''}</div>
     <div class="fld"><label for="dPozn" id="dPoznL">Poznámka komisie</label><textarea id="dPozn" data-pole="pozn">${esc(d.pozn)}</textarea><div class="ponuka" id="dPonuka"></div></div>
     ${jeIT(p) ? '<div class="tip">Výpočtová technika a prístroje: účtáreň chce presný model a sériové číslo alebo IMEI.</div>' : ''}
-    <div class="grid2"><div class="fld"><label for="dSn">Skutočné sériové číslo / IMEI</label><input type="text" id="dSn" data-pole="sn" value="${esc(d.sn)}" placeholder="${esc(p.sn || '')}"></div>
-      <div class="fld"><label for="dNalep">Iné číslo na štítku</label><input type="text" id="dNalep" data-pole="nalep" value="${esc(d.nalep)}" placeholder="len ak nesedí"></div></div>
+    <div class="grid2"><div class="fld"><label for="dSn">Skutočné sériové číslo / IMEI</label><div class="sosken"><input type="text" id="dSn" data-pole="sn" value="${esc(d.sn)}" placeholder="${esc(p.sn || '')}">${skenBtn('dSn')}</div></div>
+      <div class="fld"><label for="dNalep">Iné číslo na štítku</label><div class="sosken"><input type="text" id="dNalep" data-pole="nalep" value="${esc(d.nalep)}" placeholder="len ak nesedí">${skenBtn('dNalep')}</div></div></div>
     <div class="fld"><label for="dZam">Iná zodpovedná osoba</label><input type="text" id="dZam" data-pole="zam" list="ludia" value="${esc(d.zam)}" placeholder="len ak sa zmenila"></div>
     ${fotkyPole()}
     ${r ? '<button class="btn small danger" type="button" data-zrus-over>Vrátiť medzi neoverené</button>' : ''}
@@ -824,7 +959,7 @@ function otvorNajd(id, predvyplnene){
   const r = id ? V.na[id] : Object.assign({um:C.tu, supis:C.supis}, predvyplnene), d = {};
   ['cislo','nazov','sn','um','zam','stred','stav','olep','pozn','supis'].forEach(k => { d[k] = r[k] || ''; });
   D = {typ:'najd', id:id || noveId('N'), nove:!id, d, fotky:[]};
-  const vst = (k, t, ph) => `<div class="fld"><label for="n_${k}">${t}</label><input type="text" id="n_${k}" data-pole="${k}" value="${esc(d[k])}" placeholder="${ph || ''}" ${k === 'zam' ? 'list="ludia"' : ''}></div>`;
+  const vst = (k, t, ph) => `<div class="fld"><label for="n_${k}">${t}</label><div class="sosken"><input type="text" id="n_${k}" data-pole="${k}" value="${esc(d[k])}" placeholder="${ph || ''}" ${k === 'zam' ? 'list="ludia"' : ''}>${k === 'cislo' || k === 'sn' ? skenBtn('n_' + k) : ''}</div></div>`;
   list(`<h2>${id ? 'Nájdený majetok' : 'Nový nájdený majetok'}</h2><div class="sub">Vec, ktorá je u nás, ale nie je v súpise</div>`,
    `${vst('nazov', 'Presný popis *', 'napr. Skriňa šatníková dvojdverová')}
     <div class="grid2">${vst('cislo', 'Číslo DM / 10-miestne číslo', 'ak ho má')}${vst('sn', 'Výrobné / sériové číslo', 'ak ho má')}</div>
@@ -1051,7 +1186,7 @@ const naKlik = (sel, fn) => $(sel).addEventListener('click', fn);
 naKlik('nav.bottom', e => { const b = e.target.closest('[data-tab]'); if (b && LIST) prepni(b.dataset.tab); });
 naKlik('#seg', e => { const b = e.target.closest('[data-supis]'); if (!b) return; C.supis = b.dataset.supis; C.f = {um:'', zam:'', stav:C.f.stav, q:''}; $('#fHladaj').value = ''; if (C.tu && (C.tu[0] === 'D') !== (C.supis === 'DV')) C.tu = ''; limit = 80; ulozConf(); vykresli(); });
 naKlik('[data-miesto-vyber]', () => otvorMiesta());
-naKlik('#skenBtn', spustiSken);
+naKlik('#skenBtn', () => spustiSken());
 naKlik('#rucneBtn', () => {
   const t = $('#rucne').value.trim(); if (!t) return;
   const n = najdiKod(t); if (n.kusy.length === 1) { $('#rucne').value = ''; otvorDetail(n.kusy[0].id); return; }
@@ -1085,6 +1220,7 @@ naKlik('#aUloz', async () => {
 naKlik('#nahratBtn', () => $('#nahrat').click());
 $('#nahrat').addEventListener('change', e => { if (e.target.files[0]) nahrajExcel(e.target.files[0]); e.target.value = ''; });
 naKlik('#scanStop', zastavSken); naKlik('#scanFotoBtn', () => $('#skenVstup').click());
+naKlik('#scanSvetlo', svetlo); naKlik('#scanNie', () => { zrusOtazku(); sprava('Dobre, nezapisujem. Namierte znova, alebo číslo napíšte.'); }); naKlik('#scanAno', () => { const f = otazka; zrusOtazku(); if (f) f(); });
 naKlik('#scanNajd', () => { zastavSken(); otvorPosledny(); });
 $('#skenVstup').addEventListener('change', e => { if (e.target.files[0]) kodZFotky(e.target.files[0]); e.target.value = ''; });
 $('#fotoVstup').addEventListener('change', async e => { const f = e.target.files[0]; e.target.value = ''; if (!f || !D) return; const d = D; try { d.fotky.push(await zmensi(f, 1600)); vykresliFotky(); } catch(err) { toast('Fotka sa nedá spracovať: ' + err.message, 3500); } });
@@ -1097,6 +1233,7 @@ naKlik('#modal', e => {
   if (!D) return;
   const o = naj('[data-opt] button');
   if (o) { const sk = o.parentNode; D.d[sk.dataset.opt] = o.dataset.v; sk.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === o)); obnovDetail(); return; }
+  const sp = naj('[data-sken-pole]'); if (sp) { const id = sp.dataset.skenPole; spustiSken(t => { const i = $('#' + id); if (i) { i.value = t; i.dispatchEvent(new Event('input', {bubbles:true})); } }); return; }
   if (naj('[data-tu]')) { D.d.um = C.tu; $('#dUm').value = C.tu; return; }
   const po = naj('[data-ponuka]'); if (po) { D.d.pozn = [D.d.pozn.trim(), po.dataset.ponuka].filter(Boolean).join(', '); $('#dPozn').value = D.d.pozn; return; }
   if (naj('[data-foto]')) { $('#fotoVstup').click(); return; }
@@ -1117,6 +1254,9 @@ if (window.WEB_VERZIA && 'serviceWorker' in navigator) {
   setInterval(pozri, 10 * 60000);
 }
 naKlik('#novaVerzia', () => location.reload());
+
+/* ---------- čítačky dopredu ---------- */
+function pripravCitacky(){ if (pripravCitacky.bolo || !SRV) return; pripravCitacky.bolo = true; setTimeout(() => { nacitajZxing().catch(() => { pripravCitacky.bolo = false; }); nacitajOcr().catch(() => { pripravCitacky.bolo = false; }); }, 2500); }
 
 /* ---------- štart ---------- */
 postavIndexy(); obnovView();

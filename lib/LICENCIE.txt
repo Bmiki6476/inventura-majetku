@@ -1,0 +1,3 @@
+zxing-wasm 2.2.4 (MIT) – https://github.com/Sec-ant/zxing-wasm
+tesseract.js 6.0.1, tesseract.js-core 6.1.2 (Apache-2.0) – https://github.com/naptha/tesseract.js
+eng.traineddata (Apache-2.0) – https://github.com/tesseract-ocr/tessdata_best
